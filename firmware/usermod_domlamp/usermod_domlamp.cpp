@@ -30,6 +30,11 @@ using namespace domlamp;
   #define DOMLAMP_LINK_URL "https://utrechtdom.city/api/koppel"
 #endif
 static const char DEFAULT_LINK_URL[] = DOMLAMP_LINK_URL;
+// Zones that stay dark whatever the tower does ("dark-zones"): rooms of the lamp that let no light out.
+#ifndef DOMLAMP_DARK_ZONES
+  #define DOMLAMP_DARK_ZONES ""
+#endif
+static const char DEFAULT_DARK_ZONES[] = DOMLAMP_DARK_ZONES;
 
 class DomlampUsermod : public Usermod {
  private:
@@ -49,6 +54,8 @@ class DomlampUsermod : public Usermod {
   // its code at the first start and can be linked from the web app without a visit to the settings.
   String linkUrl = DEFAULT_LINK_URL;
   String linkCode = "";                // this lamp's code at the relay; made once, at random
+  String darkZones = DEFAULT_DARK_ZONES;   // zone numbers (1 = foot) that are never lit, e.g. "3"
+  uint8_t darkMask = 0;                // the same as bits, bit 0 = zone 1 (parseZoneList)
 
   // ---- state ----
   Fetcher fetcher;
@@ -156,19 +163,22 @@ class DomlampUsermod : public Usermod {
   }
 
   bool applyZone(int zone, const Zone &z, uint32_t durationMs) {
-    const uint32_t color = RGBW32(z.r, z.g, z.b, z.w);
+    // a dark zone keeps its segments, so the numbering of the others holds, but is black and fully dimmed
+    const bool dark = darkMask & (1u << zone);
+    const uint32_t color = dark ? BLACK : RGBW32(z.r, z.g, z.b, z.w);
+    const uint8_t level = dark ? 0 : z.level;
     bool changed = false;
     for (int side = 0; side < segmentsPerZone(); side++) {
       const int id = segmentOf(zone, side);
       if (id >= strip.getSegmentsNum()) continue;
       Segment &seg = strip.getSegment(id);
       if (!seg.isActive()) continue;
-      if (seg.colors[0] == color && seg.opacity == z.level && seg.on) continue;
+      if (seg.colors[0] == color && seg.opacity == level && seg.on) continue;
       // WLED's own segment transition does the fade; it has to start before the values change.
       // Its timer is 16 bits of milliseconds.
       seg.startTransition((uint16_t)min(durationMs, (uint32_t)65000), blendingStyle != TRANSITION_FADE);
       seg.colors[0] = color;
-      seg.opacity = z.level;
+      seg.opacity = level;
       seg.on = true;
       changed = true;
     }
@@ -361,6 +371,7 @@ class DomlampUsermod : public Usermod {
  public:
   void setup() override {
     urlValid = parseUrl(url.c_str(), parsedUrl);
+    darkMask = parseZoneList(darkZones.c_str());   // also on a lamp without a config file yet
     configureLink();
     loadPlan();
     initDone = true;
@@ -522,6 +533,7 @@ class DomlampUsermod : public Usermod {
     top[F("store-plan-hours")] = persistHours;
     top[F("link-url")] = linkUrl;
     top[F("link-code")] = linkCode;
+    top[F("dark-zones")] = darkZones;
   }
 
   bool readFromConfig(JsonObject &root) override {
@@ -544,6 +556,8 @@ class DomlampUsermod : public Usermod {
     // no default: a change that does not name the code (the JSON API with only the address) must keep it
     complete &= getJsonValue(top[F("link-code")], linkCode);
     linkCode.toUpperCase();
+    complete &= getJsonValue(top[F("dark-zones")], darkZones, DEFAULT_DARK_ZONES);
+    darkMask = parseZoneList(darkZones.c_str());
     if (firstSegment + ZONE_COUNT * 2 > WS2812FX::getMaxSegments()) firstSegment = 0;
     urlValid = parseUrl(url.c_str(), parsedUrl);
     if (initDone) {                  // settings saved while running: apply them now
@@ -573,6 +587,7 @@ class DomlampUsermod : public Usermod {
     script.print(F("addInfo('Domlamp:store-plan-hours',1,'h between writes to flash (0 = never)');"));
     script.print(F("addInfo('Domlamp:link-url',1,'relay for linking through the server (empty = off)');"));
     script.print(F("addInfo('Domlamp:link-code',1,'8 characters; empty = make one');"));
+    script.print(F("addInfo('Domlamp:dark-zones',1,'zones that stay dark, e.g. 3 or 3,5 (1 = foot)');"));
   }
 };
 

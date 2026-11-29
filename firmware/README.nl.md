@@ -118,6 +118,13 @@ De volgorde omhoog/omlaag is een aanname. Loopt jouw strip anders, verwissel dan
 | `fallback-on` / `fallback-off` | 17:00 / 23:00 | Warm wit zonder plan, lokale tijd. Mag over middernacht. Gelijke tijden = altijd aan. |
 | `fallback-level` | 255 | Helderheid van dat warme wit. |
 | `store-plan-hours` | 6 | Hoe vaak het plan hoogstens naar flash gaat. 0 = nooit. |
+| `dark-zones` | `3` | Zones die donker blijven, wat de toren ook doet: nummers vanaf de voet (1) tot het dak (7), bijvoorbeeld `3` of `3,5`. Leeg = geen. Sinds 0.1.3. |
+
+In mk2 is zone 3, de holte bij omloop 1, dicht: de twee pixels daar (8 en 37) lichten niets aan. Een donkere
+zone houdt zijn segmenten, zodat de nummering van de andere niet verschuift; de usermod zet ze op zwart. Dat
+geldt ook voor het warme wit zonder plan en voor licht dat via de koppelcode komt. De presets Warm wit en
+Oranje in `ui/presets.json` laten die twee segmenten ook donker. Een lamp die wordt bijgewerkt vanaf een
+oudere versie krijgt de standaard `3`; maak het veld leeg voor een lamp waar omloop 1 wel licht geeft.
 
 ## Zelf aan de lamp zitten
 
@@ -250,6 +257,9 @@ De usermod met TLS kost dus ongeveer 110 kB flash en 4 kB vast RAM.
   terug met instellingen en koppelcode. De `factory.bin` van 0.1.2 zelf is niet geflasht.
 - De standaarden op een schone lamp: 44 pixels, grens 2000 mA, naam theDomlamp, en 14 segmenten naar de
   hoogte van elke kamer (1-6-1-6-1-6-1 per mastvlak). Alle pixels brandden wit bij een proef.
+- `update.bin` van 0.1.3 over wifi: terug met instellingen en koppelcode, `dark-zones` kwam op `3`, en de
+  segmenten 2 en 11 (omloop 1) stonden op zwart terwijl de andere het plan volgden. Afgelezen uit de
+  toestand van WLED, niet aan de strip gezien. De `factory.bin` van 0.1.3 is niet geflasht.
 - Het plan over https in 3 tot 4 seconden; de koppelverbinding meldt "online" (er is geen beeld gestuurd).
 - Op een netwerk dat verkeer naar buiten tegenhoudt meldt de lamp "cannot connect to the server" en volgt
   hij de noodregeling.

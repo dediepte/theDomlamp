@@ -36,9 +36,9 @@ gaps are closed.
 
 ## Firmware
 
-[Release 0.1.2](https://github.com/hbibi-digital/theDomlamp/releases/tag/v0.1.2) belongs to these files: it
+[Release 0.1.3](https://github.com/hbibi-digital/theDomlamp/releases/tag/v0.1.3) belongs to these files: it
 is set up for 44 pixels and divides them over the seven rooms of this tower. Six of them give light; the
-cavity at gallery 1 is closed, and release 0.1.2 still drives its two pixels. Source and manual:
+cavity at gallery 1 is closed, and the firmware keeps its two pixels dark. Source and manual:
 [`../../firmware/`](../../firmware/).
 
 ## The parts

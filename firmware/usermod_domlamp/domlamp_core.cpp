@@ -785,4 +785,11 @@ void defaultSegment(unsigned total, bool two_sided, unsigned j, unsigned &start,
   stop = total * (before + own) / sum;
 }
 
+uint8_t parseZoneList(const char *text) {
+  uint8_t mask = 0;
+  for (; text && *text; text++)
+    if (*text >= '1' && *text < '1' + ZONE_COUNT) mask |= (uint8_t)(1u << (*text - '1'));
+  return mask;
+}
+
 }  // namespace domlamp

@@ -182,6 +182,10 @@ bool validLinkCode(const char *text);
 // j counts along the strip: with two sides 0..13 (zones up, then zones down), with one side 0..6.
 void defaultSegment(unsigned total, bool two_sided, unsigned j, unsigned &start, unsigned &stop);
 
+// A list of zone numbers as a person writes it ("3", "3,5", "3 5"; zone 1 is the foot) as a bit mask:
+// bit 0 = zone 1. Anything that is not a digit from 1 to ZONE_COUNT separates and is ignored.
+uint8_t parseZoneList(const char *text);
+
 // ---- persistence ---------------------------------------------------------------------------------------
 
 constexpr size_t PACKED_PLAN_MAX = 16 + 24 + SCENE_NAME_LEN + ZONE_COUNT * 5

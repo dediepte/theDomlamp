@@ -35,9 +35,9 @@ alleen een echte bouw kan uitwijzen staat in een vak "Nog open". Een Engelse ver
 
 ## Firmware
 
-[Uitgave 0.1.2](https://github.com/hbibi-digital/theDomlamp/releases/tag/v0.1.2) hoort bij deze bestanden:
+[Uitgave 0.1.3](https://github.com/hbibi-digital/theDomlamp/releases/tag/v0.1.3) hoort bij deze bestanden:
 ze staat op 44 pixels en verdeelt die over de zeven kamers van deze toren. Zes daarvan geven licht; de
-holte bij omloop 1 is dicht, en uitgave 0.1.2 stuurt de twee pixels daar nog aan. Bron en handleiding:
+holte bij omloop 1 is dicht, en de firmware houdt de twee pixels daar donker. Bron en handleiding:
 [`../../firmware/`](../../firmware/README.nl.md).
 
 ## De delen

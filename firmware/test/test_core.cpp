@@ -502,6 +502,14 @@ void testDefaultSegments() {
   CHECK(start == 44 && stop == 44);
 }
 
+static void testZoneList() {
+  CHECK(parseZoneList("") == 0 && parseZoneList(nullptr) == 0);
+  CHECK(parseZoneList("3") == 0x04);
+  CHECK(parseZoneList("3,5") == 0x14 && parseZoneList(" 5 3 ") == 0x14 && parseZoneList("3;3") == 0x04);
+  CHECK(parseZoneList("1234567") == 0x7f);
+  CHECK(parseZoneList("0, 8, 9, x") == 0);                 // outside 1..7: ignored
+}
+
 int main(int argc, char **argv) {
   const std::string dir = argc > 1 ? argv[1] : ".";
   testParseSample(dir);
@@ -514,6 +522,7 @@ int main(int argc, char **argv) {
   testPersistence(dir);
   testLink();
   testDefaultSegments();
+  testZoneList();
   std::printf("%d checks, %d failed\n", checks, failures);
   return failures ? 1 : 0;
 }

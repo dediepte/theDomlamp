@@ -118,6 +118,13 @@ The up/down order is an assumption. If your strip runs differently, swap the ran
 | `fallback-on` / `fallback-off` | 17:00 / 23:00 | Warm white without a plan, local time. May cross midnight. Equal times = always on. |
 | `fallback-level` | 255 | Brightness of that warm white. |
 | `store-plan-hours` | 6 | How often at most the plan goes to flash. 0 = never. |
+| `dark-zones` | `3` | Zones that stay dark whatever the tower does: numbers from the base (1) to the roof (7), for example `3` or `3,5`. Empty = none. Since 0.1.3. |
+
+In mk2 zone 3, the cavity at gallery 1, is closed: the two pixels there (8 and 37) light nothing. A dark zone
+keeps its segments, so the numbering of the others does not shift; the usermod sets them to black. That also
+holds for the warm white without a plan and for light that comes in through the link code. The presets Warm
+wit and Oranje in `ui/presets.json` leave those two segments dark as well. A lamp that is updated from an
+older version gets the default `3`; empty the field on a lamp where gallery 1 does give light.
 
 ## Changing the lamp yourself
 
@@ -250,6 +257,9 @@ The usermod with TLS therefore costs about 110 kB of flash and 4 kB of fixed RAM
   settings and link code. The `factory.bin` of 0.1.2 itself has not been flashed.
 - The defaults on a clean lamp: 44 pixels, limit 2000 mA, name theDomlamp, and 14 segments by the height
   of each room (1-6-1-6-1-6-1 on each face of the mast). All pixels lit white in a trial.
+- `update.bin` of 0.1.3 over Wi-Fi: back with its settings and link code, `dark-zones` came up as `3`, and
+  segments 2 and 11 (gallery 1) were black while the others followed the plan. Read from WLED's state, not
+  seen on the strip. The `factory.bin` of 0.1.3 has not been flashed.
 - The plan over https in 3 to 4 seconds; the link connection reports "online" (no frame was sent).
 - On a network that blocks outgoing traffic the lamp reports "cannot connect to the server" and follows
   the fallback schedule.

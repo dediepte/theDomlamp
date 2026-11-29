@@ -8,12 +8,16 @@ it. Licence: CC BY-NC-SA 4.0 (see [`../../LICENSE.md`](../../LICENSE.md)).
 
 ![The design of mk2](beelden/mk2_toren.png)
 
-**This is a draft: drawn and measured in the model, but not printed or built yet.** Read "State" first.
+**This is a draft: drawn and measured in the model, but not printed as a whole or built yet.** Read "State" first.
 
 ## State
 
-- **Not sliced, not printed, not built.** Nothing here has been through a printer. Start with the test
-  strip and one section before you print the whole tower.
+- **Not built, and printed only in part.** Only the second square has been printed, as a test, in an
+  earlier version. Start with the test strip and one section before you print the whole tower.
+- **Changed on 29 November 2026, after that test print:** the light ports and gutters under gallery 1
+  are gone from `tweede_vierkant.stl`. They could not be seen from outside and gave no light. The outer
+  size is the same; the cavity under the room partition is still there and is now closed, so pixels 8
+  and 37 light nothing. A second square printed from the earlier file still fits.
 - **Checked in the files:** every mesh is closed and its outer size matches the table below.
 - **The base for the controller** (`sokkel_xiao.stl`) follows the board outline in Seeed's own drawings; no
   board has been fitted in it. Measure yours first.
@@ -33,7 +37,8 @@ gaps are closed.
 ## Firmware
 
 [Release 0.1.2](https://github.com/hbibi-digital/theDomlamp/releases/tag/v0.1.2) belongs to these files: it
-is set up for 44 pixels and divides them over the seven light rooms of this tower. Source and manual:
+is set up for 44 pixels and divides them over the seven rooms of this tower. Six of them give light; the
+cavity at gallery 1 is closed, and release 0.1.2 still drives its two pixels. Source and manual:
 [`../../firmware/`](../../firmware/).
 
 ## The parts

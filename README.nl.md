@@ -12,13 +12,13 @@ De toren zelf, live en in 3D, staat op [utrechtdom.city](https://utrechtdom.city
 | Map | Wat | Staat | Licentie |
 | --- | --- | --- | --- |
 | [`firmware/`](firmware/README.nl.md) | WLED 16 met de usermod `domlamp`: haalt het lichtplan op en zet de zeven zones van de lamp. | Draait op twee ESP32-C3-borden. | EUPL 1.2 |
-| [`hardware/`](hardware/README.nl.md) | Het ontwerp van de lamp. [mk1](hardware/mk1/README.nl.md): printbestanden (STL) van een ontwerp in ontwikkeling, geprint maar nooit afgebouwd zoals getekend. [mk2](hardware/mk2/README.nl.md): een concept met printbestanden en een bouwplan, getekend maar nog niet geprint of gebouwd. | Een concept van mk2. | CC BY-NC-SA 4.0 |
+| [`hardware/`](hardware/README.nl.md) | Het ontwerp van de lamp. [mk1](hardware/mk1/README.nl.md): printbestanden (STL) van een ontwerp in ontwikkeling, geprint maar nooit afgebouwd zoals getekend. [mk2](hardware/mk2/README.nl.md): een concept met printbestanden en een bouwplan, getekend, met één deel als proef geprint, nog niet gebouwd. | Een concept van mk2. | CC BY-NC-SA 4.0 |
 
 ## Zelf bouwen
 
 De firmware is klaar voor gebruik: zie [`firmware/README.nl.md`](firmware/README.nl.md) voor bouwen, flashen en de
 instellingen. Je hebt een ESP32 of ESP32-C3 nodig en een ledstrip met RGBW-leds (SK6812). De printbestanden
-van mk1 staan in [`hardware/mk1/`](hardware/mk1/README.nl.md), zonder bouwplan; die van mk2 staan in [`hardware/mk2/`](hardware/mk2/README.nl.md) als concept, met een bouwplan. Mk2 is nog niet geprint.
+van mk1 staan in [`hardware/mk1/`](hardware/mk1/README.nl.md), zonder bouwplan; die van mk2 staan in [`hardware/mk2/`](hardware/mk2/README.nl.md) als concept, met een bouwplan. Van mk2 is alleen het tweede vierkant geprint, als proef.
 
 ## Licenties, kort
 

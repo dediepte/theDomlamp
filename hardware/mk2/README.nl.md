@@ -8,12 +8,16 @@ schuift. Licentie: CC BY-NC-SA 4.0 (zie [`../../LICENSE.nl.md`](../../LICENSE.nl
 
 ![Het ontwerp van mk2](beelden/mk2_toren.png)
 
-**Dit is een concept: getekend en gemeten in het model, maar nog niet geprint of gebouwd.** Lees eerst "Staat".
+**Dit is een concept: getekend en gemeten in het model, maar nog niet als geheel geprint of gebouwd.** Lees eerst "Staat".
 
 ## Staat
 
-- **Niet gesliced, niet geprint, niet gebouwd.** Niets hiervan is door een printer gegaan. Begin met het
-  testplaatje en één sectie voor je de hele toren print.
+- **Niet gebouwd, en maar voor een deel geprint.** Alleen het tweede vierkant is geprint, als proef, in
+  een eerdere versie. Begin met het testplaatje en één sectie voor je de hele toren print.
+- **Gewijzigd op 29 november 2026, na die proefprint:** de lichtpoorten en goten onder omloop 1 zijn uit
+  `tweede_vierkant.stl` gehaald. Van buiten waren ze niet te zien en licht gaven ze niet. De buitenmaat
+  is gelijk; de holte onder het kamerschot is gebleven en is nu dicht, dus de pixels 8 en 37 lichten
+  niets aan. Een tweede vierkant dat uit het eerdere bestand is geprint past nog.
 - **Nagekeken in de bestanden:** elk bestand is een gesloten vorm en zijn buitenmaat klopt met de tabel.
 - **De sokkel voor de controller** (`sokkel_xiao.stl`) volgt de omtrek van het bordje uit de tekeningen van
   Seeed zelf; er heeft nog geen bordje in gezeten. Meet het jouwe eerst na.
@@ -32,7 +36,8 @@ alleen een echte bouw kan uitwijzen staat in een vak "Nog open". Een Engelse ver
 ## Firmware
 
 [Uitgave 0.1.2](https://github.com/hbibi-digital/theDomlamp/releases/tag/v0.1.2) hoort bij deze bestanden:
-ze staat op 44 pixels en verdeelt die over de zeven lichtkamers van deze toren. Bron en handleiding:
+ze staat op 44 pixels en verdeelt die over de zeven kamers van deze toren. Zes daarvan geven licht; de
+holte bij omloop 1 is dicht, en uitgave 0.1.2 stuurt de twee pixels daar nog aan. Bron en handleiding:
 [`../../firmware/`](../../firmware/README.nl.md).
 
 ## De delen

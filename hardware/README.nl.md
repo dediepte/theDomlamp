@@ -5,6 +5,6 @@
 | Versie | Staat | Licentie |
 | --- | --- | --- |
 | [mk1](mk1/README.nl.md) | Printbestanden (STL). Geprint, maar nooit afgebouwd zoals getekend: een ontwerp in ontwikkeling, geen bouwpakket. | CC BY-NC-SA 4.0 |
-| mk2 | Getekend: een mast met één ledstrip, 96 × 96 × 455 mm (schaal 1:250), 15 printdelen. Nog niet geprint; de bestanden volgen na een geslaagde proefprint. | CC BY-NC-SA 4.0 bij uitgave |
+| [mk2](mk2/README.nl.md) | Een concept: printbestanden (STL) en een bouwplan. Een mast met één ledstrip van 44 pixels, 96 × 96 × 455 mm (schaal 1:250), 15 printdelen. Getekend en gemeten in het model, nog niet geprint of gebouwd. | CC BY-NC-SA 4.0 |
 
-Komt mk2 uit, dan komt mk1 vrij onder CC BY-SA 4.0. Zie `../LICENSE.nl.md` voor wat de licenties toestaan.
+Mk2 staat hier als concept, niet als uitgave. Komt mk2 uit, nadat hij geprint en gebouwd is, dan komt mk1 vrij onder CC BY-SA 4.0. Zie `../LICENSE.nl.md` voor wat de licenties toestaan.

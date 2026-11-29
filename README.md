@@ -13,7 +13,7 @@ The tower itself, live and in 3D, is at [utrechtdom.city](https://utrechtdom.cit
 | Folder | What | State | Licence |
 | --- | --- | --- | --- |
 | [`firmware/`](firmware/) | WLED 16 with the `domlamp` usermod: fetches the lighting plan and sets the lamp's seven zones. | Runs on two ESP32-C3 boards. | EUPL 1.2 |
-| [`hardware/`](hardware/) | The lamp's design. [mk1](hardware/mk1/): print files (STL) of a design in progress, printed but never finished as drawn. mk2: drawn, not printed yet. | No build guide yet. | CC BY-NC-SA 4.0 |
+| [`hardware/`](hardware/) | The lamp's design. [mk1](hardware/mk1/): print files (STL) of a design in progress, printed but never finished as drawn. [mk2](hardware/mk2/): a draft with print files and a build plan (Dutch), drawn but not printed or built yet. | A draft of mk2. | CC BY-NC-SA 4.0 |
 
 All documentation is in English, with a Dutch version beside it (`*.nl.md`).
 
@@ -21,7 +21,7 @@ All documentation is in English, with a Dutch version beside it (`*.nl.md`).
 
 The firmware is ready to use: see [`firmware/README.md`](firmware/README.md) for building, flashing
 and the settings. You need an ESP32 or ESP32-C3 and an RGBW LED strip (SK6812). The print files of mk1 are
-in [`hardware/mk1/`](hardware/mk1/), without a build guide; those of mk2 follow once a test print has succeeded.
+in [`hardware/mk1/`](hardware/mk1/), without a build guide; those of mk2 are in [`hardware/mk2/`](hardware/mk2/) as a draft, with a build plan in Dutch. mk2 has not been printed yet.
 
 ## Licences, in short
 

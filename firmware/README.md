@@ -68,7 +68,7 @@ version is on the lamp's info page under "Dom firmware".
 
 1. Wifi: the lamp starts as an access point named `theDomlamp-` plus six characters (password `wled1234`, WLED's default). Choose your network there.
 2. *Config → LED Preferences*: type SK6812 RGBW, the number of pixels, the data pin.
-   The build sets as a start: SK6812 RGBW, 52 pixels, and a current limit of 2000 mA on the C3 (where all the current runs through the board itself) and 2500 mA on the ESP32 build. By calculation 52 pixels draw about 1.0 A in warm white and 1.9 A in orange (20 mA a channel); this has not been measured.
+   The build sets as a start: SK6812 RGBW, 44 pixels (mk2: 22 on each face of the mast), and a current limit of 2000 mA on the C3 (where all the current runs through the board itself) and 2500 mA on the ESP32 build. By calculation 44 pixels draw about 0.9 A in warm white and 1.6 A in orange (20 mA a channel); this has not been measured.
    Data pin: GPIO 16 on the ESP32 build (the WLED default), GPIO 10 on the C3 build.
    Set *Auto-calculate W channel from RGB* (and *Auto-calculate white* at the strip) to **None**. The plan drives the white itself.
 3. *Config → Time & Macros*: NTP is already on in this build, time zone Central Europe. Check that the clock is right.
@@ -135,10 +135,12 @@ The up/down order is an assumption. If your strip runs differently, swap the ran
 
 Built and measured on the second lamp on 26 November 2026; the service runs live (see "Not tested" for what is still open).
 
-With the setting `link-url` (empty = off; intended: `https://utrechtdom.city/api/koppel`) the lamp keeps one
+With the setting `link-url` (default `https://utrechtdom.city/api/koppel` since 0.1.2; empty = off) the lamp keeps one
 connection open to the relay service (`web/deploy/koppel/koppel.py`). A browser that knows the code of the lamp
 puts its zones there; the lamp shows them with a transition of 120 ms and leaves its segments alone for 12 s
 after the last frame, just as with the direct link. After that it follows the Dom Tower again.
+A new lamp makes its code at the first start; it is on the info page under "Dom link code".
+A lamp that already had settings from before 0.1.2 keeps what was there, also when that was empty.
 
 - The code (`link-code`, eight characters) is created by the lamp itself on first use and is shown on the info page
   at "Dom link code", with the state of the connection and the number of frames.
@@ -230,7 +232,7 @@ The usermod with TLS therefore costs about 110 kB of flash and 4 kB of fixed RAM
   than 6 kB stays unused.
 - Free memory: 150 kB at rest, 111 kB with the link connection open over https (134 kB over http), and
   every minute for a few seconds 57 to 62 kB while the plan is being fetched.
-- The default segments: on a clean lamp the firmware makes 14 segments for 52 pixels by itself.
+- The default segments: on a clean lamp the firmware makes 14 segments for 52 pixels by itself (evenly divided then; since 0.1.1 by the height of each room, on 44 pixels 1-6-1-6-1-6-1 on each face of the mast,).
 - Settings and info page: settings set through the JSON API; the info page shows the scene, the next
   change, the last fetch and the link code.
 - Update over wifi: done three times, the lamp came back with its settings each time.
@@ -241,7 +243,21 @@ The usermod with TLS therefore costs about 110 kB of flash and 4 kB of fixed RAM
   https (Caddy, nginx): 40 of 40 frames, median 78 ms, slowest 151 ms, with a read-out round of 53 ms;
   directly to the lamp measured the same way 81 ms. The plan came through every time during five minutes.
 
+**On an erased board (XIAO ESP32-C3, 44 pixels, 29 November 2026):**
+
+- The release files: `factory.bin` of 0.1.1 at address `0x0` after erasing the whole flash; the board
+  started, offered its own network and joined Wi-Fi. Then `update.bin` of 0.1.2 over Wi-Fi: back with its
+  settings and link code. The `factory.bin` of 0.1.2 itself has not been flashed.
+- The defaults on a clean lamp: 44 pixels, limit 2000 mA, name theDomlamp, and 14 segments by the height
+  of each room (1-6-1-6-1-6-1 on each face of the mast). All pixels lit white in a trial.
+- The plan over https in 3 to 4 seconds; the link connection reports "online" (no frame was sent).
+- On a network that blocks outgoing traffic the lamp reports "cannot connect to the server" and follows
+  the fallback schedule.
+
 ## Not tested
+
+- the default data pin on a clean lamp: the board of 29 November was on GPIO 2 after setup; it has not
+  been established whether that was set by hand;
 
 - whether the light stutters during fetching, especially on the C3 with one core (only numbers were read,
   nobody looked at the lamp);

@@ -475,6 +475,33 @@ static void testLink() {
   CHECK(!validLinkCode("ABCDEFG1") && !validLinkCode("ABCDEFGO") && !validLinkCode("abcdefgh") && !validLinkCode(nullptr));
 }
 
+void testDefaultSegments() {
+  // mk2: 44 pixels, 22 a face; the map of the model (1-based leds 1, 2-7, 8, 9-14, 15, 16-21, 22 | 23 ... 44)
+  const unsigned up[8] = {0, 1, 7, 8, 14, 15, 21, 22};
+  unsigned start = 0, stop = 0;
+  for (unsigned j = 0; j < 7; j++) {
+    defaultSegment(44, true, j, start, stop);
+    CHECK(start == up[j] && stop == up[j + 1]);
+    defaultSegment(44, true, 13 - j, start, stop);                         // the same zone coming down
+    CHECK(start == 44 - up[j + 1] && stop == 44 - up[j]);
+    defaultSegment(22, false, j, start, stop);
+    CHECK(start == up[j] && stop == up[j + 1]);
+  }
+  // any length: the segments join, cover the strip and none is empty
+  for (unsigned total : {14u, 30u, 43u, 44u, 45u, 52u, 88u, 300u}) {
+    unsigned at = 0;
+    bool fine = true;
+    for (unsigned j = 0; j < 14; j++) {
+      defaultSegment(total, true, j, start, stop);
+      if (start != at || stop <= start) fine = false;
+      at = stop;
+    }
+    CHECK(fine && at == total);
+  }
+  defaultSegment(44, true, 14, start, stop);
+  CHECK(start == 44 && stop == 44);
+}
+
 int main(int argc, char **argv) {
   const std::string dir = argc > 1 ? argv[1] : ".";
   testParseSample(dir);
@@ -486,6 +513,7 @@ int main(int argc, char **argv) {
   testHttp(dir);
   testPersistence(dir);
   testLink();
+  testDefaultSegments();
   std::printf("%d checks, %d failed\n", checks, failures);
   return failures ? 1 : 0;
 }

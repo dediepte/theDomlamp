@@ -175,6 +175,13 @@ bool parseLinkLine(const char *line, size_t len, Zone out[ZONE_COUNT]);
 constexpr int LINK_CODE_LEN = 8;
 bool validLinkCode(const char *text);
 
+// Where default segment j of a strip of `total` pixels starts and stops (stop exclusive). The strip runs up
+// one face of the mast and down the other; a zone gets pixels by the height of its room: the three light
+// boxes and the foot and roof one pixel a face, the three tall rooms six (the mk2 layout: 44 pixels, 22 a
+// face). A strip of another length is divided in the same proportion; one too short for that, evenly.
+// j counts along the strip: with two sides 0..13 (zones up, then zones down), with one side 0..6.
+void defaultSegment(unsigned total, bool two_sided, unsigned j, unsigned &start, unsigned &stop);
+
 // ---- persistence ---------------------------------------------------------------------------------------
 
 constexpr size_t PACKED_PLAN_MAX = 16 + 24 + SCENE_NAME_LEN + ZONE_COUNT * 5

@@ -767,4 +767,22 @@ bool validLinkCode(const char *text) {
   return n == LINK_CODE_LEN;
 }
 
+void defaultSegment(unsigned total, bool two_sided, unsigned j, unsigned &start, unsigned &stop) {
+  static const uint8_t WEIGHT[ZONE_COUNT] = {1, 6, 1, 6, 1, 6, 1};   // pixels a face, foot first
+  const unsigned face = 22, count = two_sided ? 2 * ZONE_COUNT : ZONE_COUNT, sum = two_sided ? 2 * face : face;
+  if (j >= count) { start = stop = total; return; }
+  if (total < sum) {                       // every zone would not get a pixel: divide evenly
+    start = total * j / count;
+    stop = total * (j + 1) / count;
+    return;
+  }
+  unsigned before = 0, own = 0;
+  for (unsigned k = 0; k <= j; k++) {
+    own = WEIGHT[k < ZONE_COUNT ? k : 2 * ZONE_COUNT - 1 - k];
+    if (k < j) before += own;
+  }
+  start = total * before / sum;
+  stop = total * (before + own) / sum;
+}
+
 }  // namespace domlamp

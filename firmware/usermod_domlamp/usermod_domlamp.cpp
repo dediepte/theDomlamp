@@ -26,6 +26,11 @@
 
 using namespace domlamp;
 
+#ifndef DOMLAMP_LINK_URL
+  #define DOMLAMP_LINK_URL "https://utrechtdom.city/api/koppel"
+#endif
+static const char DEFAULT_LINK_URL[] = DOMLAMP_LINK_URL;
+
 class DomlampUsermod : public Usermod {
  private:
   // ---- settings (cfg.json, usermod settings page) ----
@@ -40,7 +45,9 @@ class DomlampUsermod : public Usermod {
   String fallbackOff = "23:00";
   uint8_t fallbackLevel = 255;
   uint8_t persistHours = 6;            // keep the plan in flash at most this often; 0 = never
-  String linkUrl = "";                 // the relay for linking through the server (domlamp_link.h); empty = off
+  // the relay for linking through the server (domlamp_link.h); empty = off. On by default, so a new lamp makes
+  // its code at the first start and can be linked from the web app without a visit to the settings.
+  String linkUrl = DEFAULT_LINK_URL;
   String linkCode = "";                // this lamp's code at the relay; made once, at random
 
   // ---- state ----
@@ -198,7 +205,7 @@ class DomlampUsermod : public Usermod {
     }
   }
 
-  // Evenly divided segments as a start, only on a WLED that still has its single default segment.
+  // Segments by the height of each room (defaultSegment) as a start, only on a WLED that still has its single default segment.
   void createDefaultSegments() {
     const unsigned needed = ZONE_COUNT * segmentsPerZone();
     if (!createSegments || strip.getSegmentsNum() != 1 || firstSegment > 1) return;
@@ -207,7 +214,8 @@ class DomlampUsermod : public Usermod {
     strip.suspend();
     strip.waitForIt();
     for (unsigned j = 0; j < needed; j++) {
-      const unsigned start = total * j / needed, stop = total * (j + 1) / needed;
+      unsigned start = 0, stop = 0;
+      defaultSegment(total, twoSided, j, start, stop);
       const unsigned id = firstSegment + j;
       if (id < strip.getSegmentsNum()) strip.getSegment(id).setGeometry(start, stop);
       else strip.appendSegment(start, stop);
@@ -532,7 +540,7 @@ class DomlampUsermod : public Usermod {
     complete &= getJsonValue(top[F("fallback-level")], fallbackLevel, 255);
     complete &= getJsonValue(top[F("store-plan-hours")], persistHours, 6);
     const String linkWas = linkUrl + linkCode;
-    complete &= getJsonValue(top[F("link-url")], linkUrl, "");
+    complete &= getJsonValue(top[F("link-url")], linkUrl, DEFAULT_LINK_URL);
     // no default: a change that does not name the code (the JSON API with only the address) must keep it
     complete &= getJsonValue(top[F("link-code")], linkCode);
     linkCode.toUpperCase();
@@ -563,7 +571,7 @@ class DomlampUsermod : public Usermod {
     script.print(F("addInfo('Domlamp:fallback-off',1,'HH:MM');"));
     script.print(F("addInfo('Domlamp:fallback-level',1,'0-255');"));
     script.print(F("addInfo('Domlamp:store-plan-hours',1,'h between writes to flash (0 = never)');"));
-    script.print(F("addInfo('Domlamp:link-url',1,'relay for linking through the server, e.g. https://utrechtdom.city/api/koppel (empty = off)');"));
+    script.print(F("addInfo('Domlamp:link-url',1,'relay for linking through the server (empty = off)');"));
     script.print(F("addInfo('Domlamp:link-code',1,'8 characters; empty = make one');"));
   }
 };

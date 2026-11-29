@@ -68,7 +68,7 @@ van de firmware staat op de infopagina van de lamp bij "Dom firmware".
 
 1. Wifi: de lamp start als toegangspunt `theDomlamp-` plus zes tekens (wachtwoord `wled1234`, de standaard van WLED). Kies daar je netwerk.
 2. *Config → LED Preferences*: type SK6812 RGBW, het aantal pixels, de datapin.
-   De bouw zet als begin: SK6812 RGBW, 52 pixels, en een stroomgrens van 2000 mA op de C3 (waar alle stroom door het bordje zelf loopt) en 2500 mA op de ESP32-bouw. 52 pixels trekken naar berekening ongeveer 1,0 A bij warm wit en 1,9 A bij oranje (20 mA per kanaal); gemeten is dat niet.
+   De bouw zet als begin: SK6812 RGBW, 44 pixels (mk2: 22 per mastvlak), en een stroomgrens van 2000 mA op de C3 (waar alle stroom door het bordje zelf loopt) en 2500 mA op de ESP32-bouw. 44 pixels trekken naar berekening ongeveer 0,9 A bij warm wit en 1,6 A bij oranje (20 mA per kanaal); gemeten is dat niet.
    Datapin: GPIO 16 op de ESP32-bouw (de standaard van WLED), GPIO 10 op de C3-bouw.
    Zet *Auto-calculate W channel from RGB* (en *Auto-calculate white* bij de strip) op **None**. Het plan stuurt het wit zelf.
 3. *Config → Time & Macros*: NTP staat in deze bouw al aan, tijdzone Midden-Europa. Controleer of de klok klopt.
@@ -135,10 +135,12 @@ De volgorde omhoog/omlaag is een aanname. Loopt jouw strip anders, verwissel dan
 
 Gebouwd en op de tweede lamp gemeten op 26 november 2026; de dienst draait live (zie "Niet getest" voor wat openstaat).
 
-Met de instelling `link-url` (leeg = uit; bedoeld: `https://utrechtdom.city/api/koppel`) houdt de lamp één
+Met de instelling `link-url` (standaard `https://utrechtdom.city/api/koppel` sinds 0.1.2; leeg = uit) houdt de lamp één
 verbinding open naar de doorgeefdienst (`web/deploy/koppel/koppel.py`). Een browser die de code van de lamp
 kent, zet daar zijn zones neer; de lamp toont ze met een overgang van 120 ms en laat zijn segmenten 12 s
 met rust na het laatste beeld, net als bij de directe koppeling. Daarna volgt hij weer de Domtoren.
+Een nieuwe lamp maakt zijn code bij de eerste start; hij staat op de infopagina onder "Dom link code".
+Een lamp die al instellingen had van voor 0.1.2 houdt wat daar stond, ook als dat leeg was.
 
 - De code (`link-code`, acht tekens) maakt de lamp zelf bij het eerste gebruik en staat op de infopagina
   bij "Dom link code", met de toestand van de verbinding en het aantal beelden.
@@ -230,7 +232,7 @@ De usermod met TLS kost dus ongeveer 110 kB flash en 4 kB vast RAM.
   blijft ruim 6 kB ongebruikt.
 - Vrij geheugen: 150 kB in rust, 111 kB met de open koppelverbinding over https (134 kB over http), en
   elke minuut een paar seconden 57 tot 62 kB terwijl het plan wordt opgehaald.
-- De standaardsegmenten: op een schone lamp maakt de firmware zelf 14 segmenten voor 52 pixels aan.
+- De standaardsegmenten: op een schone lamp maakt de firmware zelf 14 segmenten voor 52 pixels aan (toen gelijk verdeeld; sinds 0.1.1 naar de hoogte van elke kamer, op 44 pixels 1-6-1-6-1-6-1 per mastvlak,).
 - Instellingen en infopagina: instellingen gezet via de JSON-API; de infopagina toont scène, volgende
   wissel, laatste ophaling en koppelcode.
 - Update over wifi: drie keer gedaan, de lamp kwam steeds terug met zijn instellingen.
@@ -241,7 +243,21 @@ De usermod met TLS kost dus ongeveer 110 kB flash en 4 kB vast RAM.
   https (Caddy, nginx): 40 van 40 beelden, mediaan 78 ms, traagste 151 ms, bij een uitleesrondje van 53 ms;
   rechtstreeks naar de lamp op dezelfde manier 81 ms. Het plan kwam er in vijf minuten elke keer door.
 
+**Op een gewist bordje (XIAO ESP32-C3, 44 pixels, 29 november 2026):**
+
+- De uitgavebestanden: `factory.bin` van 0.1.1 op adres `0x0` na het wissen van het hele geheugen; het
+  bordje startte, bood zijn eigen netwerk aan en kwam op wifi. Daarna `update.bin` van 0.1.2 over wifi:
+  terug met instellingen en koppelcode. De `factory.bin` van 0.1.2 zelf is niet geflasht.
+- De standaarden op een schone lamp: 44 pixels, grens 2000 mA, naam theDomlamp, en 14 segmenten naar de
+  hoogte van elke kamer (1-6-1-6-1-6-1 per mastvlak). Alle pixels brandden wit bij een proef.
+- Het plan over https in 3 tot 4 seconden; de koppelverbinding meldt "online" (er is geen beeld gestuurd).
+- Op een netwerk dat verkeer naar buiten tegenhoudt meldt de lamp "cannot connect to the server" en volgt
+  hij de noodregeling.
+
 ## Niet getest
+
+- de standaard datapin op een schone lamp: het bordje van 29 november stond na het instellen op GPIO 2;
+  niet vastgesteld of dat met de hand is gezet;
 
 - of het licht hapert tijdens het ophalen, vooral op de C3 met één kern (alleen cijfers gelezen, niet naar
   de lamp gekeken);

@@ -18,7 +18,7 @@ De toren zelf, live en in 3D, staat op [utrechtdom.city](https://utrechtdom.city
 
 De firmware is klaar voor gebruik: zie [`firmware/README.nl.md`](firmware/README.nl.md) voor bouwen, flashen en de
 instellingen. Je hebt een ESP32 of ESP32-C3 nodig en een ledstrip met RGBW-leds (SK6812). De printbestanden
-van mk1 staan in [`hardware/mk1/`](hardware/mk1/README.nl.md), zonder bouwplan; die van mk2 staan in [`hardware/mk2/`](hardware/mk2/README.nl.md) als concept, met een bouwplan. Van mk2 is alleen het tweede vierkant geprint, als proef.
+van mk1 staan in [`hardware/mk1/`](hardware/mk1/README.nl.md), zonder bouwplan; die van mk2 staan in [`hardware/mk2/`](hardware/mk2/README.nl.md) als concept, met een bouwplan. Van mk2 is één lamp geprint en gebouwd; wat dat heeft geleerd staat nog niet in het bouwplan.
 
 ## Licenties, kort
 

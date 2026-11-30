@@ -8,21 +8,22 @@ schuift. Licentie: CC BY-NC-SA 4.0 (zie [`../../LICENSE.nl.md`](../../LICENSE.nl
 
 ![Het ontwerp van mk2](beelden/mk2_toren.png)
 
-**Dit is een concept: getekend en gemeten in het model, maar nog niet als geheel geprint of gebouwd.** Lees eerst "Staat".
+**Dit is een concept.** Van deze bestanden is één lamp geprint en gebouwd; wat dat heeft geleerd staat nog niet in het bouwplan. Lees eerst "Staat".
 
 ## Staat
 
-- **Niet gebouwd, en maar voor een deel geprint.** Alleen het tweede vierkant is geprint, als proef, in
-  een eerdere versie. Begin met het testplaatje en één sectie voor je de hele toren print.
-- **Gewijzigd op 29 november 2026, na die proefprint:** de lichtpoorten en goten onder omloop 1 zijn uit
-  `tweede_vierkant.stl` gehaald. Van buiten waren ze niet te zien en licht gaven ze niet. De buitenmaat
-  is gelijk; de holte onder het kamerschot is gebleven en is nu dicht, dus de pixels 8 en 37 lichten
-  niets aan. Een tweede vierkant dat uit het eerdere bestand is geprint past nog.
+- **Eén lamp geprint en gebouwd** (30 november 2026); het licht daarvan is gemeten. Het bouwplan is nog
+  het plan uit het model: filament, printinstellingen en lijm zijn niet ingevuld. Begin met het
+  testplaatje en één sectie voor je de hele toren print.
+- **`tweede_vierkant.stl` heeft de lichtpoorten en goten van omloop 1.** Van 29 tot 30 november 2026 stond
+  hier een versie zonder; het weghalen was een vergissing en is teruggedraaid. Heb je het bestand in die
+  twee dagen opgehaald, haal het dan opnieuw: beide passen, maar alleen deze licht omloop 1 aan. Gemeten
+  aan de lamp geven de pixels 8 en 37 evenveel licht als elke andere.
 - **Nagekeken in de bestanden:** elk bestand is een gesloten vorm en zijn buitenmaat klopt met de tabel.
 - **De sokkel voor de controller** (`sokkel_xiao.stl`) volgt de omtrek van het bordje uit de tekeningen van
   Seeed zelf; er heeft nog geen bordje in gezeten. Meet het jouwe eerst na.
 - **De ledstrip:** waar elk van de 44 pixels uitkomt volgt uit het model en uit aannames over de strip
-  (steek 16,67 mm). De firmware draaide met 44 pixels aan een bordje, nog niet op een mast in een toren.
+  (steek 16,67 mm). Op de gebouwde lamp werken alle 44 pixels.
 - **Bekende zwakke plek:** in de zuidgevel van het eerste vierkant staat een rib van 0,66 mm tussen twee nissen.
 - **Nog open:** het filament, de printinstellingen die werken, de lijm, hoeveel licht er door de naden lekt,
   wat de lamp werkelijk verbruikt, en het ijken van het licht. Het bouwplan noemt het allemaal.
@@ -36,8 +37,9 @@ alleen een echte bouw kan uitwijzen staat in een vak "Nog open". Een Engelse ver
 ## Firmware
 
 [Uitgave 0.1.3](https://github.com/hbibi-digital/theDomlamp/releases/tag/v0.1.3) hoort bij deze bestanden:
-ze staat op 44 pixels en verdeelt die over de zeven kamers van deze toren. Zes daarvan geven licht; de
-holte bij omloop 1 is dicht, en de firmware houdt de twee pixels daar donker. Bron en handleiding:
+ze staat op 44 pixels en verdeelt die over de zeven kamers van deze toren. **Maak na het flashen het veld
+`dark-zones` leeg** (*Config → Usermods → Domlamp*): 0.1.3 houdt de kamer bij omloop 1 standaard donker, en
+dat klopt niet voor deze toren. De volgende uitgave heeft die standaard niet meer. Bron en handleiding:
 [`../../firmware/`](../../firmware/README.nl.md).
 
 ## De delen

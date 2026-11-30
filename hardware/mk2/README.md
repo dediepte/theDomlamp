@@ -8,21 +8,22 @@ it. Licence: CC BY-NC-SA 4.0 (see [`../../LICENSE.md`](../../LICENSE.md)).
 
 ![The design of mk2](beelden/mk2_toren.png)
 
-**This is a draft: drawn and measured in the model, but not printed as a whole or built yet.** Read "State" first.
+**This is a draft.** One lamp has been printed and built from these files; what that taught is not in the build plan yet. Read "State" first.
 
 ## State
 
-- **Not built, and printed only in part.** Only the second square has been printed, as a test, in an
-  earlier version. Start with the test strip and one section before you print the whole tower.
-- **Changed on 29 November 2026, after that test print:** the light ports and gutters under gallery 1
-  are gone from `tweede_vierkant.stl`. They could not be seen from outside and gave no light. The outer
-  size is the same; the cavity under the room partition is still there and is now closed, so pixels 8
-  and 37 light nothing. A second square printed from the earlier file still fits.
+- **One lamp printed and built** (30 November 2026); its light has been measured. The build plan is still
+  the plan from the model: filament, print settings and glue are not filled in. Start with the test strip
+  and one section before you print the whole tower.
+- **`tweede_vierkant.stl` has the light ports and gutters of gallery 1.** From 29 to 30 November 2026 a
+  version without them stood here; taking them out was a mistake and is undone. If you downloaded the
+  file in those two days, take it again: both fit, but only this one lights gallery 1. Measured on the lamp,
+  pixels 8 and 37 give as much light as any other.
 - **Checked in the files:** every mesh is closed and its outer size matches the table below.
 - **The base for the controller** (`sokkel_xiao.stl`) follows the board outline in Seeed's own drawings; no
   board has been fitted in it. Measure yours first.
 - **The LED strip:** where each of the 44 pixels ends up comes from the model and from assumptions about
-  the strip (pitch 16.67 mm). The firmware ran with 44 pixels on a board, not yet on a mast in a tower.
+  the strip (pitch 16.67 mm). On the built lamp all 44 pixels work.
 - **Known weak spot:** in the south face of the first square there is a rib of 0.66 mm between two niches.
 - **Still open:** the filament, the print settings that work, glue, how much light leaks through the seams,
   the power the lamp really draws, and the calibration of the light. The build plan lists all of it.
@@ -37,8 +38,9 @@ gaps are closed.
 ## Firmware
 
 [Release 0.1.3](https://github.com/hbibi-digital/theDomlamp/releases/tag/v0.1.3) belongs to these files: it
-is set up for 44 pixels and divides them over the seven rooms of this tower. Six of them give light; the
-cavity at gallery 1 is closed, and the firmware keeps its two pixels dark. Source and manual:
+is set up for 44 pixels and divides them over the seven rooms of this tower. **Empty the field `dark-zones`
+after flashing** (*Config → Usermods → Domlamp*): 0.1.3 keeps the room at gallery 1 dark by default, and
+that is wrong for this tower. The next release drops that default. Source and manual:
 [`../../firmware/`](../../firmware/).
 
 ## The parts

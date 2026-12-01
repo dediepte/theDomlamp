@@ -3,6 +3,8 @@
 // It fetches a small plan (GET /api/licht, see web/src/lightplan.js) and drives seven zones of the lamp,
 // each zone one or two WLED segments. It only sets the first colour and the opacity of those segments;
 // their pixel ranges, the master brightness, on/off, effects and everything else stay WLED's and the user's.
+// While the lamp moves from one scene to the next it draws the pixels of those segments itself, height by
+// height (handleOverlayDraw); the segments hold the new scene from the start and take over when it is done.
 //
 // The decisions live in domlamp_core.cpp (plain C++, tested on the host); this file is the WLED side.
 #include "wled.h"
@@ -43,8 +45,13 @@ class DomlampUsermod : public Usermod {
   String url = DOMLAMP_URL;
   uint16_t intervalS = 0;              // 0 = as often as the server asks ("volgende_s")
   bool verifyCertificate = true;
-  uint8_t firstSegment = 0;            // the segment of the lowest zone
+  uint8_t firstSegment = 0;            // the first of the zones' segments (the foot; with merge-sides the roof)
   bool twoSided = true;                // two segments for each zone: strip going up, strip coming down
+  // One segment for each zone with both sides in it: a LED map lays the two pixels of every height next to
+  // each other and the segments group them by two. Seven segments instead of fourteen, and an effect of
+  // WLED runs over the heights. Wins from twoSided. Takes effect at the next start. The default since
+  // 0.1.4: a lamp that is updated from an older version changes to seven segments at its next start.
+  bool mergeSides = true;
   bool createSegments = true;          // make evenly divided segments when WLED has only its single default
   String fallbackOn = "17:00";
   String fallbackOff = "23:00";
@@ -88,7 +95,28 @@ class DomlampUsermod : public Usermod {
   Scene target = {};
   ZoneStep steps[ZONE_COUNT] = {};
   bool zonePending[ZONE_COUNT] = {};
-  bool transitionRunning = false;
+  bool transitionRunning = false;        // zone by zone, with WLED's own segment transitions: only when the
+                                         // pixels cannot be drawn (segments missing, or more pixels than MAX_DRAWN)
+  // The transition drawn height by height. A pixel's values are what it shows before WLED's gamma.
+  static const unsigned MAX_DRAWN = 160;
+  struct Drawn {
+    uint16_t pixel;
+    uint8_t height;                      // 0 = the lowest of drawnHeights
+    uint8_t from[4], to[4];              // r, g, b, w
+  };
+  Drawn drawn[MAX_DRAWN];
+  uint16_t drawnCount = 0;
+  uint8_t drawnHeights = 0;
+  bool drawing = false;
+  Transition drawTransition = Transition::Fade;
+  uint32_t drawDurationMs = 0;
+  unsigned long drawStartMs = 0;
+  unsigned long lastFrameMs = 0;
+  // {"Domlamp":{"try":"kaars_aan"}}: play a transition now, then return to the scene of the moment
+  bool tryPending = false;
+  Transition tryKind = Transition::Fade;
+  bool tryReturning = false;
+  unsigned long tryReturnMs = 0;
 
   // "hold": something else drives the segments for a while (the web app linked to this lamp, lamplink.js).
   // It asks for a number of seconds and keeps asking; when it stops, the lamp returns to the tower by itself.
@@ -141,6 +169,7 @@ class DomlampUsermod : public Usermod {
     bool changed = false;
     for (int z = 0; z < ZONE_COUNT; z++) changed |= applyZone(z, frame.zones[z], LINK_FADE_MS);
     transitionRunning = false;
+    drawing = false;
     held = true;
     holdStartMs = millis();
     holdMs = LINK_HOLD_MS;
@@ -154,11 +183,14 @@ class DomlampUsermod : public Usermod {
 
   // ---- segments ----
 
-  uint8_t segmentsPerZone() const { return twoSided ? 2 : 1; }
+  uint8_t segmentsPerZone() const { return twoSided && !mergeSides ? 2 : 1; }
 
   // The segment of a zone: side 0 counts up from firstSegment; side 1 mirrors it, because the strip comes
   // back down the other face of the mast (zone 6 = segment 7, zone 0 = segment 13).
+  // With merge-sides the segments count from the roof down (zone 6 = the first segment), so that WLED's
+  // list of segments stands as the tower does.
   int segmentOf(int zone, int side) const {
+    if (mergeSides) return firstSegment + (ZONE_COUNT - 1 - zone);
     return side == 0 ? firstSegment + zone : firstSegment + (2 * ZONE_COUNT - 1 - zone);
   }
 
@@ -173,24 +205,121 @@ class DomlampUsermod : public Usermod {
       if (id >= strip.getSegmentsNum()) continue;
       Segment &seg = strip.getSegment(id);
       if (!seg.isActive()) continue;
-      if (seg.colors[0] == color && seg.opacity == level && seg.on) continue;
+      // frozen: a preset painted single pixels in this segment (WLED's "i"); the tower's scene takes it back
+      if (seg.colors[0] == color && seg.opacity == level && seg.on && !seg.freeze) continue;
       // WLED's own segment transition does the fade; it has to start before the values change.
       // Its timer is 16 bits of milliseconds.
       seg.startTransition((uint16_t)min(durationMs, (uint32_t)65000), blendingStyle != TRANSITION_FADE);
       seg.colors[0] = color;
       seg.opacity = level;
       seg.on = true;
+      seg.freeze = false;
       changed = true;
     }
     return changed;
   }
 
-  void startTransition(const Change &change) {
+  // One row of `drawn` per pixel of the zones: its height, what it shows now and what it shows in `to`.
+  // from: the scene to start from, or nullptr for what the strip shows at this moment (also when a
+  // transition is cut short by the next one). False when the pixels cannot be drawn.
+  bool buildDrawn(const Scene &to, const Scene *from) {
+    const float gamma = gammaCorrectCol ? gammaCorrectVal : 1.0f;
+    unsigned count = 0, base = 0;
+    for (int z = 0; z < ZONE_COUNT; z++) {
+      unsigned own = 0;                              // the heights of this zone: the pixels of its first segment
+      const bool dark = darkMask & (1u << z);
+      uint8_t to4[4] = {0, 0, 0, 0}, from4[4] = {0, 0, 0, 0};
+      const Zone &t = to.zones[z];
+      if (!dark) {
+        to4[0] = shownValue(t.r, t.level, gamma); to4[1] = shownValue(t.g, t.level, gamma);
+        to4[2] = shownValue(t.b, t.level, gamma); to4[3] = shownValue(t.w, t.level, gamma);
+        if (from) {
+          const Zone &f = from->zones[z];
+          from4[0] = shownValue(f.r, f.level, gamma); from4[1] = shownValue(f.g, f.level, gamma);
+          from4[2] = shownValue(f.b, f.level, gamma); from4[3] = shownValue(f.w, f.level, gamma);
+        }
+      }
+      for (int side = 0; side < segmentsPerZone(); side++) {
+        const int id = segmentOf(z, side);
+        if (id >= strip.getSegmentsNum()) return false;
+        const Segment &seg = strip.getSegment(id);
+        if (!seg.isActive() || seg.stop <= seg.start) return false;
+        const unsigned len = seg.stop - seg.start;
+        const unsigned group = seg.groupLength() ? seg.groupLength() : 1;      // pixels that share a height
+        const unsigned heights = (len + group - 1) / group;
+        if (side == 0) own = heights;
+        for (unsigned j = 0; j < len; j++) {         // j counts up from the lower end of the zone
+          if (count >= MAX_DRAWN) return false;
+          const unsigned h = base + (heights == own ? j / group : (j / group) * own / heights);
+          if (h > 250) return false;
+          Drawn &d = drawn[count++];
+          d.pixel = side == 0 ? seg.start + j : seg.stop - 1 - j;      // the second segment runs back down
+          d.height = (uint8_t)h;
+          const uint32_t now = strip.getPixelColorNoMap(d.pixel);
+          const uint8_t shown[4] = {R(now), G(now), B(now), W(now)};
+          for (int c = 0; c < 4; c++) {
+            d.from[c] = from ? from4[c] : shown[c];
+            d.to[c] = to4[c];
+          }
+        }
+      }
+      base += own;
+    }
+    drawnCount = (uint16_t)count;
+    drawnHeights = (uint8_t)base;
+    return count > 0;
+  }
+
+  // from: see buildDrawn.
+  void startTransition(const Change &change, const Scene *from = nullptr) {
     target = change.target;
+    transitionRunning = false;
+    drawing = false;
+    if (change.duration_ms > 0 && buildDrawn(change.target, from)) {
+      // The segments take the new scene at once: the web UI shows it, and it is what stays when the
+      // drawing is done or is cut short. Until then every frame is drawn over them.
+      for (int z = 0; z < ZONE_COUNT; z++) applyZone(z, target.zones[z], 0);
+      drawTransition = change.transition;
+      drawDurationMs = change.duration_ms;
+      drawStartMs = lastFrameMs = millis();
+      drawing = true;
+      strip.trigger();
+      interfaceUpdateCallMode = CALL_MODE_WS_SEND;
+      return;
+    }
     schedule(change.transition, change.duration_ms, steps);
     for (int z = 0; z < ZONE_COUNT; z++) zonePending[z] = true;
     transitionRunning = true;
     transitionStartMs = millis();
+  }
+
+  // Keeps the frames coming while a transition is drawn: a still scene is only redrawn now and then.
+  void runDrawing() {
+    if (!drawing) return;
+    const unsigned long now = millis();
+    if (now - drawStartMs >= drawDurationMs) {
+      drawing = false;                               // the segments show the same from here on
+      strip.trigger();
+    } else if (now - lastFrameMs >= 20) {
+      lastFrameMs = now;
+      strip.trigger();
+    }
+  }
+
+  // {"Domlamp":{"try":...}}: a transition played now, whatever the time of day. Going on starts from dark,
+  // going out from light; three seconds after it the lamp returns to the scene of the moment.
+  void startTry() {
+    bool lit = false;
+    for (int z = 0; z < ZONE_COUNT; z++) lit |= target.zones[z].level > 0 && (target.zones[z].r | target.zones[z].g | target.zones[z].b | target.zones[z].w);
+    const Scene light = lit ? target : fallbackScene(true, fallbackLevel);
+    const Scene dark = fallbackScene(false, 0);
+    Change change = {};
+    change.transition = tryKind;
+    change.duration_ms = tryKind == Transition::Fade ? 5000 : 30000;
+    change.target = tryKind == Transition::CandleOff ? dark : light;
+    startTransition(change, tryKind == Transition::CandleOff ? &light : &dark);
+    tryReturning = true;
+    tryReturnMs = millis() + change.duration_ms + 3000;
   }
 
   void runTransition() {
@@ -215,6 +344,40 @@ class DomlampUsermod : public Usermod {
     }
   }
 
+  // The LED map that goes with merge-sides. The strip runs up one face of the mast and down the other, so
+  // pixel h and pixel total - 1 - h sit at the same height; the map lays them next to each other (logical
+  // 2h and 2h + 1). Made when merge-sides is on and there is no map yet; removed again when it is off, but
+  // only a map this firmware made itself (its name says so). A map of the user's own is never touched.
+  void applyLedmap() {
+    static const char file[] = "/ledmap.json";
+    static const char mark[] = "domlamp op-neer";
+    bool ours = false;
+    const bool exists = WLED_FS.exists(file);
+    if (exists) {
+      File f = WLED_FS.open(file, "r");
+      char head[64];
+      const size_t n = f ? f.readBytes(head, sizeof(head) - 1) : 0;
+      head[n] = 0;
+      if (f) f.close();
+      ours = strstr(head, mark) != nullptr;
+    }
+    if (mergeSides && !exists) {
+      const unsigned total = strip.getLengthTotal();
+      File f = WLED_FS.open(file, "w");
+      if (!f) return;
+      f.printf("{\"n\":\"%s\",\"map\":[", mark);
+      for (unsigned i = 0; i < total; i++) {
+        f.printf(i ? ",%u" : "%u", mergedPixel(i, total));
+      }
+      f.print("]}");
+      f.close();
+      strip.deserializeMap();
+    } else if (!mergeSides && ours) {
+      WLED_FS.remove(file);
+      strip.deserializeMap();
+    }
+  }
+
   // Segments by the height of each room (defaultSegment) as a start, only on a WLED that still has its single default segment.
   void createDefaultSegments() {
     const unsigned needed = ZONE_COUNT * segmentsPerZone();
@@ -223,18 +386,21 @@ class DomlampUsermod : public Usermod {
     if (total < needed || firstSegment + needed > WS2812FX::getMaxSegments()) return;
     strip.suspend();
     strip.waitForIt();
+    const bool two = segmentsPerZone() == 2;
     for (unsigned j = 0; j < needed; j++) {
       unsigned start = 0, stop = 0;
-      defaultSegment(total, twoSided, j, start, stop);
+      // the zone of segment j: up and then back down the strip, or (merged) from the roof to the foot
+      const int zone = mergeSides ? (int)(ZONE_COUNT - 1 - j) : j < ZONE_COUNT ? (int)j : (int)(2 * ZONE_COUNT - 1 - j);
+      defaultSegment(total, two, two ? j : (unsigned)zone, start, stop);
       const unsigned id = firstSegment + j;
       if (id < strip.getSegmentsNum()) strip.getSegment(id).setGeometry(start, stop);
       else strip.appendSegment(start, stop);
       if (id >= strip.getSegmentsNum()) break;
-      const int zone = j < ZONE_COUNT ? (int)j : (int)(2 * ZONE_COUNT - 1 - j);
       char label[32];
-      snprintf_P(label, sizeof(label), twoSided ? (j < ZONE_COUNT ? PSTR("%s op") : PSTR("%s neer")) : PSTR("%s"),
+      snprintf_P(label, sizeof(label), two ? (j < ZONE_COUNT ? PSTR("%s op") : PSTR("%s neer")) : PSTR("%s"),
                  ZONE_NAMES[zone]);
       Segment &seg = strip.getSegment(id);
+      if (mergeSides) seg.setGeometry(start, stop, 2, 0);        // the two pixels of a height as one
       seg.setName(label);
       // A segment made with appendSegment() does not know yet what its LEDs can do. Without this WLED took
       // it for an on/off segment and forced its colour to full white on all four channels (seen on the
@@ -337,6 +503,7 @@ class DomlampUsermod : public Usermod {
     if (millis() < 3000) return;                    // let WLED apply its boot preset first
     if (!segmentsChecked) {
       segmentsChecked = true;
+      applyLedmap();
       createDefaultSegments();
       director.reset();
     }
@@ -379,24 +546,55 @@ class DomlampUsermod : public Usermod {
 
   void loop() override {
     if (!initDone) return;
+    // The layout of the lamp does not wait for "follow": a lamp that starts with following off (a preset of
+    // its own look) needs its LED map and its segments all the same. Three seconds in, after a boot preset.
+    if (!segmentsChecked && !updating && millis() >= 3000) {
+      segmentsChecked = true;
+      applyLedmap();
+      createDefaultSegments();
+      director.reset();
+    }
     if (!enabled || updating) {
       if (linker.running()) linker.stop();
+      drawing = tryPending = tryReturning = false;
       return;
     }
     handleFetchResult();
     maybeFetch();
     runLink();
     if (held) {
+      drawing = tryPending = tryReturning = false;  // whoever holds the lamp has the pixels
       if (millis() - holdStartMs < holdMs) return;  // the plan is still fetched, the segments are left alone
       held = false;
       transitionRunning = false;
       director.reset();                             // show the tower's scene again
     }
-    if (millis() - lastDecisionMs >= 250) {
+    if (tryPending) {
+      tryPending = false;
+      startTry();
+    } else if (tryReturning) {
+      if ((long)(millis() - tryReturnMs) >= 0) {
+        tryReturning = false;
+        director.reset();
+      }
+    } else if (millis() - lastDecisionMs >= 250) {
       lastDecisionMs = millis();
       decide();
     }
     runTransition();
+    runDrawing();
+  }
+
+  // Called for every frame, after WLED has blended its segments and before the pixels go out.
+  void handleOverlayDraw() override {
+    if (!drawing || realtimeMode != REALTIME_MODE_INACTIVE) return;
+    const uint32_t t = millis() - drawStartMs;
+    for (unsigned i = 0; i < drawnCount; i++) {
+      const Drawn &d = drawn[i];
+      const float x = heightProgress(drawTransition, drawDurationMs, d.height, drawnHeights, t);
+      strip.setPixelColor(d.pixel, RGBW32(blendShown(d.from[0], d.to[0], x), blendShown(d.from[1], d.to[1], x),
+                                          blendShown(d.from[2], d.to[2], x), blendShown(d.from[3], d.to[3], x)));
+    }
   }
 
   // Free the memory and the network for a firmware update.
@@ -404,9 +602,11 @@ class DomlampUsermod : public Usermod {
 
   // A boot preset may arrive after the first scene was shown; in the first seconds any change of state
   // makes the scene show again. After that a change by hand is left alone until the next change of scene.
+  // A change by hand in the middle of a transition shows at once: the drawing stops.
   void onStateChange(uint8_t mode) override {
     (void)mode;
     if (millis() < 15000) director.reset();
+    else drawing = false;
   }
 
   void addToJsonInfo(JsonObject &root) override {
@@ -516,6 +716,13 @@ class DomlampUsermod : public Usermod {
       director.reset();              // show the scene again, whatever was set by hand meanwhile
       everTried = false;             // and fetch a fresh plan
     }
+    // "try": "kaars_aan" | "kaars_uit" | "vervagen". Started from loop(): this request ends in a change of
+    // state, and that would stop the drawing again (onStateChange).
+    const char *what = um[F("try")] | (const char *)nullptr;
+    if (what) {
+      tryKind = strcmp(what, "kaars_aan") == 0 ? Transition::CandleOn : strcmp(what, "kaars_uit") == 0 ? Transition::CandleOff : Transition::Fade;
+      tryPending = true;
+    }
   }
 
   void addToConfig(JsonObject &root) override {
@@ -526,6 +733,7 @@ class DomlampUsermod : public Usermod {
     top[F("verify-certificate")] = verifyCertificate;
     top[F("first-segment")] = firstSegment;
     top[F("two-segments-per-zone")] = twoSided;
+    top[F("merge-sides")] = mergeSides;
     top[F("create-segments")] = createSegments;
     top[F("fallback-on")] = fallbackOn;
     top[F("fallback-off")] = fallbackOff;
@@ -546,6 +754,7 @@ class DomlampUsermod : public Usermod {
     complete &= getJsonValue(top[F("verify-certificate")], verifyCertificate, true);
     complete &= getJsonValue(top[F("first-segment")], firstSegment, 0);
     complete &= getJsonValue(top[F("two-segments-per-zone")], twoSided, true);
+    complete &= getJsonValue(top[F("merge-sides")], mergeSides, true);
     complete &= getJsonValue(top[F("create-segments")], createSegments, true);
     complete &= getJsonValue(top[F("fallback-on")], fallbackOn, "17:00");
     complete &= getJsonValue(top[F("fallback-off")], fallbackOff, "23:00");
@@ -580,6 +789,7 @@ class DomlampUsermod : public Usermod {
     script.print(F("addInfo('Domlamp:verify-certificate',1,'needs the clock (NTP)');"));
     script.print(F("addInfo('Domlamp:first-segment',1,'segment of the lowest zone');"));
     script.print(F("addInfo('Domlamp:two-segments-per-zone',1,'strip up and down: zone 1-7 = segments 0-6 and 13-7');"));
+    script.print(F("addInfo('Domlamp:merge-sides',1,'up and down in one segment per zone (7 segments, a LED map is made); restart after changing');"));
     script.print(F("addInfo('Domlamp:create-segments',1,'only when WLED has one segment');"));
     script.print(F("addInfo('Domlamp:fallback-on',1,'HH:MM, warm white without a plan');"));
     script.print(F("addInfo('Domlamp:fallback-off',1,'HH:MM');"));

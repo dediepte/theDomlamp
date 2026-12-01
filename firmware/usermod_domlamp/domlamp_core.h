@@ -141,6 +141,26 @@ void schedule(Transition transition, uint32_t duration_ms, ZoneStep out[ZONE_COU
 // 0..1: how far a zone is at t_ms after the start.
 float progress(const ZoneStep &step, uint32_t t_ms);
 
+// ---- transitions over the heights -----------------------------------------------------------------------
+
+// The lamp as a row of heights: the pixels of all zones on one face of the mast, foot first. A transition
+// moves over these heights instead of zone by zone: filmed on a lamp on 30 November 2026, zone by zone
+// stood still for five seconds at a time, because four of the seven zones hold a single pixel and give
+// little light (firmware/calibrate/README.md, chapters 7 and 8; tried out in web/lab.html).
+constexpr float HEIGHT_OVERLAP = 0.3f;     // of the whole time, the fade of one height: its neighbours move with it
+
+// 0..1: how far height h (0 = the lowest of `heights`) is at t_ms after the start.
+// Fade: every height at once. CandleOn: from the top down, CandleOff: from the foot up.
+float heightProgress(Transition transition, uint32_t duration_ms, int h, int heights, uint32_t t_ms);
+
+// What a pixel shows before WLED's gamma (0..255): a colour value dimmed by its zone's level in such a way
+// that the light is in proportion to the level. WLED does the same when it blends a segment (the inverse
+// of its gamma on the opacity); gamma is WLED's setting for colours.
+uint8_t shownValue(uint8_t colour, uint8_t level, float gamma = 2.2f);
+
+// Between two shown values at x (0..1). A straight line before gamma is an even change for the eye.
+uint8_t blendShown(uint8_t from, uint8_t to, float x);
+
 // ---- polling -------------------------------------------------------------------------------------------
 
 // Seconds until the next poll: the base interval, doubled for every failure in a row, at most 15 minutes.
@@ -181,6 +201,11 @@ bool validLinkCode(const char *text);
 // face). A strip of another length is divided in the same proportion; one too short for that, evenly.
 // j counts along the strip: with two sides 0..13 (zones up, then zones down), with one side 0..6.
 void defaultSegment(unsigned total, bool two_sided, unsigned j, unsigned &start, unsigned &stop);
+
+// The LED map that lays the two sides of the mast together: the strip runs up one face and down the other,
+// so pixels h and total - 1 - h sit at the same height. Logical pixel 2h is the one on the way up, 2h + 1
+// the one on the way down. -> the pixel on the strip for a logical pixel.
+unsigned mergedPixel(unsigned logical, unsigned total);
 
 // A list of zone numbers as a person writes it ("3", "3,5", "3 5"; zone 1 is the foot) as a bit mask:
 // bit 0 = zone 1. Anything that is not a digit from 1 to ZONE_COUNT separates and is ignored.

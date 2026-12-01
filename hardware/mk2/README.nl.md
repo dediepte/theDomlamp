@@ -36,10 +36,11 @@ alleen een echte bouw kan uitwijzen staat in een vak "Nog open". Een Engelse ver
 
 ## Firmware
 
-[Uitgave 0.1.3](https://github.com/hbibi-digital/theDomlamp/releases/tag/v0.1.3) hoort bij deze bestanden:
-ze staat op 44 pixels en verdeelt die over de zeven kamers van deze toren. **Maak na het flashen het veld
-`dark-zones` leeg** (*Config → Usermods → Domlamp*): 0.1.3 houdt de kamer bij omloop 1 standaard donker, en
-dat klopt niet voor deze toren. De volgende uitgave heeft die standaard niet meer. Bron en handleiding:
+[Uitgave 0.1.4](https://github.com/hbibi-digital/theDomlamp/releases/tag/v0.1.4) hoort bij deze bestanden:
+ze staat op 44 pixels en verdeelt die over de zeven kamers van deze toren, per kamer één segment met beide
+kanten van de strip erin. Een lamp waar nog 0.1.3 op staat houdt de kamer bij omloop 1 standaard donker, en
+dat klopt niet voor deze toren: werk hem bij, of maak het veld `dark-zones` leeg (*Config → Usermods →
+Domlamp*). Bron en handleiding:
 [`../../firmware/`](../../firmware/README.nl.md).
 
 ## De delen

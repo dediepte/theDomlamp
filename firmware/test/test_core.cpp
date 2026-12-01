@@ -293,6 +293,59 @@ static double referenceCandle(int zone, double t, double duration, bool on) {
   return -1;
 }
 
+// The light of a lamp of `heights` heights going on, as the sum of how far each height is.
+static double lit(Transition transition, uint32_t duration_ms, int heights, uint32_t t) {
+  double sum = 0;
+  for (int h = 0; h < heights; h++) sum += heightProgress(transition, duration_ms, h, heights, t);
+  return sum;
+}
+
+static void testHeights() {
+  const int H = 22;
+  // a fade moves every height alike
+  for (int h = 0; h < H; h++) CHECK(std::fabs(heightProgress(Transition::Fade, 5000, h, H, 1250) - 0.25f) < 1e-6);
+  // nothing has moved at the start, everything is there at the end and after it
+  for (int h = 0; h < H; h++) {
+    CHECK(heightProgress(Transition::CandleOn, 30000, h, H, 0) == 0.0f);
+    CHECK(heightProgress(Transition::CandleOn, 30000, h, H, 30000) == 1.0f);
+    CHECK(heightProgress(Transition::CandleOff, 30000, h, H, 45000) == 1.0f);
+  }
+  // going on starts at the roof, going out at the foot
+  CHECK(heightProgress(Transition::CandleOn, 30000, H - 1, H, 500) > 0.0f);
+  CHECK(heightProgress(Transition::CandleOn, 30000, 0, H, 500) == 0.0f);
+  CHECK(heightProgress(Transition::CandleOff, 30000, 0, H, 500) > 0.0f);
+  CHECK(heightProgress(Transition::CandleOff, 30000, H - 1, H, 500) == 0.0f);
+  // each height is done before the end and never runs back
+  for (int h = 0; h < H; h++) {
+    float before = 0;
+    for (uint32_t t = 0; t <= 30000; t += 25) {
+      const float now = heightProgress(Transition::CandleOn, 30000, h, H, t);
+      CHECK(now >= before && now >= 0.0f && now <= 1.0f);
+      before = now;
+    }
+  }
+  // the point of it: the light never stands still on the way, where zone by zone it waits for seconds
+  double longest = 0, since = -1, last = lit(Transition::CandleOn, 30000, H, 0);
+  for (uint32_t t = 25; t <= 30000; t += 25) {
+    const double now = lit(Transition::CandleOn, 30000, H, t);
+    if (now - last < 1e-9) { if (since < 0) since = t - 25; longest = std::fmax(longest, t - since); } else since = -1;
+    last = now;
+  }
+  CHECK(longest == 0);
+  std::printf("  height by height, 30 s: longest standstill %.0f ms\n", longest);
+  // a lamp with a single height, or no time at all, does not divide by zero
+  CHECK(heightProgress(Transition::CandleOn, 30000, 0, 1, 15000) == 0.5f);
+  CHECK(heightProgress(Transition::CandleOn, 0, 3, H, 0) == 1.0f);
+
+  // what a pixel shows before gamma
+  CHECK(shownValue(255, 255) == 255 && shownValue(200, 255) == 200);
+  CHECK(shownValue(255, 0) == 0 && shownValue(0, 200) == 0);
+  CHECK(shownValue(255, 128) == 186);                              // 255 * 0.502^(1/2.2): half the light
+  CHECK(shownValue(255, 128, 1.0f) == 128);                        // without gamma the level itself
+  CHECK(blendShown(10, 200, 0.0f) == 10 && blendShown(10, 200, 1.0f) == 200 && blendShown(10, 200, 0.5f) == 105);
+  CHECK(blendShown(200, 10, 0.5f) == 105 && blendShown(0, 255, 2.0f) == 255 && blendShown(0, 255, -1.0f) == 0);
+}
+
 static void testSchedule() {
   ZoneStep steps[ZONE_COUNT];
   schedule(Transition::Fade, 5000, steps);
@@ -502,6 +555,23 @@ void testDefaultSegments() {
   CHECK(start == 44 && stop == 44);
 }
 
+static void testMerged() {
+  // 44 pixels: 0 and 43 at the foot, 21 and 22 at the top
+  CHECK(mergedPixel(0, 44) == 0 && mergedPixel(1, 44) == 43 && mergedPixel(2, 44) == 1 && mergedPixel(3, 44) == 42);
+  CHECK(mergedPixel(42, 44) == 21 && mergedPixel(43, 44) == 22);
+  // every pixel exactly once, for an even and an odd strip
+  for (unsigned total : {44u, 52u, 45u, 2u, 1u}) {
+    std::vector<int> seen(total, 0);
+    for (unsigned i = 0; i < total; i++) { CHECK(mergedPixel(i, total) < total); seen[mergedPixel(i, total)]++; }
+    for (unsigned i = 0; i < total; i++) CHECK(seen[i] == 1);
+  }
+  // one segment for each zone over the merged strip: twice the pixels of a face
+  unsigned start = 0, stop = 0, sizes[ZONE_COUNT];
+  for (unsigned j = 0; j < ZONE_COUNT; j++) { defaultSegment(44, false, j, start, stop); sizes[j] = stop - start; }
+  const unsigned want[ZONE_COUNT] = {2, 12, 2, 12, 2, 12, 2};
+  for (unsigned j = 0; j < ZONE_COUNT; j++) CHECK(sizes[j] == want[j]);
+}
+
 static void testZoneList() {
   CHECK(parseZoneList("") == 0 && parseZoneList(nullptr) == 0);
   CHECK(parseZoneList("3") == 0x04);
@@ -517,12 +587,14 @@ int main(int argc, char **argv) {
   testFallback();
   testDirector(dir);
   testSchedule();
+  testHeights();
   testPolling();
   testHttp(dir);
   testPersistence(dir);
   testLink();
   testDefaultSegments();
   testZoneList();
+  testMerged();
   std::printf("%d checks, %d failed\n", checks, failures);
   return failures ? 1 : 0;
 }

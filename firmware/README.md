@@ -13,7 +13,7 @@ The firmware runs on two ESP32-C3 boards (since 25 November 2026). What has and 
 | Path | What |
 | --- | --- |
 | `usermod_domlamp/usermod_domlamp.cpp` | The WLED side: segments, settings, info page. |
-| `usermod_domlamp/domlamp_core.*` | The decisions: reading the plan, choosing the scene, candle, fallback. Plain C++, without Arduino. |
+| `usermod_domlamp/domlamp_core.*` | The decisions: reading the plan, choosing the scene, transitions, fallback. Plain C++, without Arduino. |
 | `usermod_domlamp/domlamp_fetch.*` | Fetching over HTTPS, in a task of its own. |
 | `usermod_domlamp/domlamp_link.*` | Linking via the server: the open connection to the relay service, in a task of its own. |
 | `usermod_domlamp/domlamp_net.h` | The TLS library and its settings, shared by fetching and linking. |
@@ -21,6 +21,8 @@ The firmware runs on two ESP32-C3 boards (since 25 November 2026). What has and 
 | `usermod_domlamp/library.json` | Turns the directory into a WLED usermod (this is how WLED 16 wants it). |
 | `platformio_override.ini` | The build environments `domlamp_esp32` and `domlamp_esp32c3`. |
 | `build.sh` | Fetches WLED (outside this repo) and builds. |
+| `release.sh` | Makes the files of a release. |
+| `calibrate/` | Measuring the lamp's light with a phone camera. Kept in the working project, not in the public repository. |
 | `test/` | Test of the core on the Mac, without hardware. |
 
 ## Building
@@ -40,8 +42,8 @@ The firmware ends up in `build/<omgeving>.bin`. That directory is in `.gitignore
 
 ### Without building it yourself
 
-Every release of theDomlamp carries two ready-made files for the Seeed Studio XIAO ESP32-C3 (`release.sh`
-makes them):
+Every release of theDomlamp carries two ready-made files for the Seeed Studio XIAO ESP32-C3, the board of
+the lamp (`release.sh` makes them):
 
 - `theDomlamp-<version>-xiao-esp32c3-factory.bin`: bootloader, partition table and firmware in one file, for
   the first time. Flash it at address `0x0`:
@@ -52,6 +54,10 @@ makes them):
   If the board does not show up, hold the BOOT button while you plug in the USB cable.
 - `theDomlamp-<version>-xiao-esp32c3-update.bin`: the firmware alone, for a lamp that already runs. In WLED go
   to *Config → Security & Updates → Manual OTA Update* and choose the file; the settings stay.
+
+From 0.1.4 a release also carries two files for a plain ESP32 devkit (ESP-WROOM-32, data on GPIO 16, strip
+limited to 2.5 A): `theDomlamp-<version>-esp32-factory.bin` and `…-esp32-update.bin`. They work the same
+way, with `--chip esp32` for esptool; this factory file goes to address `0x0` as well.
 
 Check a downloaded file with `shasum -a 256` against `SHA256SUMS.txt` from the same release. The firmware's
 version is on the lamp's info page under "Dom firmware".
@@ -72,7 +78,7 @@ version is on the lamp's info page under "Dom firmware".
    Data pin: GPIO 16 on the ESP32 build (the WLED default), GPIO 10 on the C3 build.
    Set *Auto-calculate W channel from RGB* (and *Auto-calculate white* at the strip) to **None**. The plan drives the white itself.
 3. *Config → Time & Macros*: NTP is already on in this build, time zone Central Europe. Check that the clock is right.
-4. Leave the transition style of WLED (blending) on *Fade*. With another style the candle looks different.
+4. Leave the transition style of WLED (blending) on *Fade*. Since 0.1.4 the lamp draws the plan's transitions itself; the style still counts for the link and for what you do by hand.
 
 ## Segments: which pixel belongs to which zone
 
@@ -91,14 +97,17 @@ That is why each zone gets **two segments** by default:
 
 - The usermod sets only the **first colour** and the **brightness** (opacity) of those segments.
   Which pixels are in a segment is up to you in WLED.
-- If WLED has only one segment so far, the usermod creates fourteen at startup, evenly divided. That is only a start.
+- **From 0.1.4 this is no longer the default.** A lamp starts with seven segments, one per zone with both
+  sides in it, the roof as segment 0 (setting `merge-sides`, see below). The table above holds when you
+  turn `merge-sides` off.
+- If WLED has only one segment so far, the usermod makes its segments itself at startup, by the height of each room.
 - After that, count on the real strip and set *Start* and *Stop* per segment.
   A pixel at the height of a partition is left outside every segment. It stays off.
 - **Save the segments as a preset and choose that preset at *Apply preset at boot*.**
   WLED remembers segments only in presets. Without that they are gone after a restart.
 - If a segment does not exist, the usermod skips it. Nothing breaks.
-- Prefer seven segments? Turn *two-segments-per-zone* off. Then zone 1–7 belongs to segment 0–6.
-  You then bring the two sides together with a `ledmap.json` of WLED.
+- A lamp that goes from an older version to 0.1.4 is on seven segments after the restart. To keep the
+  fourteen, turn `merge-sides` off and restart.
 
 The up/down order is an assumption. If your strip runs differently, swap the ranges of the segments.
 
@@ -114,17 +123,20 @@ The up/down order is an assumption. If your strip runs differently, swap the ran
 | `verify-certificate` | on | Verify the certificate of the server. |
 | `first-segment` | 0 | The segment of the base. |
 | `two-segments-per-zone` | on | See above. |
+| `merge-sides` | on | The strip's way up and way down together in one segment per zone: 7 segments instead of 14. The firmware makes a LED map (`ledmap.json`) itself that lays the two pixels of every height next to each other, and groups them by two; an effect of WLED then runs over the 22 heights. The segments then count from the roof down (segment 0 is the roof), so that WLED's list stands as the tower does. Wins from `two-segments-per-zone`. Takes effect after a restart. Since 0.1.4. The segments and the map are made with following off as well. |
 | `create-segments` | on | Create segments if WLED has only one. |
 | `fallback-on` / `fallback-off` | 17:00 / 23:00 | Warm white without a plan, local time. May cross midnight. Equal times = always on. |
 | `fallback-level` | 255 | Brightness of that warm white. |
 | `store-plan-hours` | 6 | How often at most the plan goes to flash. 0 = never. |
-| `dark-zones` | `3` | Zones that stay dark whatever the tower does: numbers from the base (1) to the roof (7), for example `3` or `3,5`. Empty = none. Since 0.1.3. |
+| `dark-zones` | empty | Zones that stay dark whatever the tower does: numbers from the base (1) to the roof (7), for example `3` or `3,5`. Empty = none. Since 0.1.3, where the default was `3`. |
 
-In mk2 zone 3, the cavity at gallery 1, is closed: the two pixels there (8 and 37) light nothing. A dark zone
-keeps its segments, so the numbering of the others does not shift; the usermod sets them to black. That also
-holds for the warm white without a plan and for light that comes in through the link code. The presets Warm
-wit and Oranje in `ui/presets.json` leave those two segments dark as well. A lamp that is updated from an
-older version gets the default `3`; empty the field on a lamp where gallery 1 does give light.
+A dark zone keeps its segments, so the numbering of the others does not shift; the usermod sets them to
+black. That also holds for the warm white without a plan and for light that comes in through the link code.
+
+**Release 0.1.3 sets `dark-zones` to `3` by default, and that was wrong.** That default assumed the room at
+gallery 1 of mk2 to be closed. It is not: the second square has light ports there, and measured on the first
+lamp the light of pixels 8 and 37 simply comes out (`calibrate/`). From 0.1.4 the default is empty. A lamp
+that has run 0.1.3 keeps `3` in its settings, also after an update: empty the field.
 
 ## Changing the lamp yourself
 
@@ -159,9 +171,25 @@ A lamp that already had settings from before 0.1.2 keeps what was there, also wh
 
 ## Transitions
 
-- `vervagen`: all zones at once, in `duur_s` seconds.
-- `kaars_aan`: zone after zone, from the roof to the base. Each zone gets a seventh of the time.
-- `kaars_uit`: zone after zone, from the base to the roof.
+- `vervagen`: everything at once, in `duur_s` seconds.
+- `kaars_aan`: height by height, from the roof to the base.
+- `kaars_uit`: height by height, from the base to the roof.
+- Since 0.1.4 the lamp draws a transition itself, pixel by pixel. The pixels of all zones together form a
+  row of heights (22 on the mk2); each height takes 30% of the time for its own change and its neighbours
+  move with it, so the light travels as one front. The segments hold the new scene from the start; a change
+  made by hand during the transition shows at once.
+- Why: zone after zone (up to 0.1.3) the light on a lamp stood still for seconds at a time, because four
+  of the seven zones have a single pixel a side. Filmed and measured in `calibrate/` (chapters 7 and 8,
+  in Dutch).
+- The transition is even for the eye. At a low master brightness few steps are left (at 13 out of 255,
+  thirteen); then the light can be seen to move in steps.
+- With `merge-sides` on it goes the same way: the two pixels of a height move together.
+- A WLED preset that sets single pixels of a segment (`i`) freezes that segment. As soon as the lamp
+  follows the tower again, it lets go.
+- To try it at any time of day: send `{"Domlamp":{"try":"kaars_aan"}}` (or `kaars_uit`, `vervagen`) to
+  `/json/state`. Three seconds after it ends the lamp shows the scene of the moment again.
+- If the lamp cannot draw the pixels (segments missing, or more than 160 pixels), it does as before: zone
+  after zone with WLED's own transition.
 - The transition from the plan applies only if the lamp experiences the change within 90 seconds.
   If the lamp starts up later, it fades to the right scene in 2 seconds.
 
@@ -260,6 +288,20 @@ The usermod with TLS therefore costs about 110 kB of flash and 4 kB of fixed RAM
 - `update.bin` of 0.1.3 over Wi-Fi: back with its settings and link code, `dark-zones` came up as `3`, and
   segments 2 and 11 (gallery 1) were black while the others followed the plan. Read from WLED's state, not
   seen on the strip. The `factory.bin` of 0.1.3 has not been flashed.
+- 0.1.4 over Wi-Fi on the lamp (30 November 2026): back with its settings and link code, following the plan.
+  `try` with `kaars_uit`: the current WLED computes from the pixels themselves fell evenly from 233 to
+  164 mA in 28 s, without a restart, at 49 frames a second. The transition itself has not been filmed on
+  the lamp yet.
+- The `update.bin` of release 0.1.4 itself over Wi-Fi on the lamp (1 December 2026): back with its settings
+  and link code, 7 segments and the LED map as before, version 0.1.4, and it followed the stored plan.
+- `merge-sides` on the lamp (30 November 2026): after the restart 7 segments (roof first, grouped by
+  two) and the LED map 0, 43, 1, 42, …; the lamp follows the plan, and `try` with `kaars_uit` made the
+  current fall evenly from 577 to 164 mA in 28 s. To switch: `calibrate/layout.py <ip> merged` or `split`.
+  Whether the pixels lie right on the lamp has not been checked by eye or camera.
+- The ESP32 build of 0.1.4 (`domlamp_esp32`) works on a plain ESP32 devkit with an ESP-WROOM-32 (reported
+  on 1 December 2026, at another place; what exactly was wired and set has not been recorded).
+- While the plan is fetched (3.2 s) the light does not stutter: filmed at 30 frames a second, no standstill
+  longer than one frame (`calibrate/`, chapter 7).
 - The plan over https in 3 to 4 seconds; the link connection reports "online" (no frame was sent).
 - On a network that blocks outgoing traffic the lamp reports "cannot connect to the server" and follows
   the fallback schedule.
@@ -269,14 +311,16 @@ The usermod with TLS therefore costs about 110 kB of flash and 4 kB of fixed RAM
 - the default data pin on a clean lamp: the board of 29 November was on GPIO 2 after setup; it has not
   been established whether that was set by hand;
 
-- whether the light stutters during fetching, especially on the C3 with one core (only numbers were read,
-  nobody looked at the lamp);
-- the candle on real pixels;
-- the colours themselves (the RGBW values from the plan are still an assumption on the server as well);
+- the transition of 0.1.4 filmed on the lamp (done: the same movement sent from the lab, and the current
+  during `try`);
+- a transition cut short by the next one, and a lamp with one segment per zone;
 - the on/off button in the lamp's web page;
 - storing the plan and reading it back on the file system, after a power cut;
 - the interaction with a boot preset;
-- a plain ESP32 (not the C3): only built, never flashed;
+- a plain ESP32 (not the C3): only the report above; nothing was measured on it, and which of the two files
+  went onto it has not been recorded;
+- the `factory.bin` files of 0.1.4, and the default of seven segments on an empty board (the first lamp got
+  `merge-sides` through its settings);
 - linking via the server: hours on end, a dropped connection, several lamps at once. One restart seen,
   directly after saving a setting via `/json/cfg` while the memory was at 58 kB; cause not determined.
 

@@ -13,7 +13,7 @@ De firmware draait op twee ESP32-C3-borden (sinds 25 november 2026). Wat wel en 
 | Pad | Wat |
 | --- | --- |
 | `usermod_domlamp/usermod_domlamp.cpp` | De WLED-kant: segmenten, instellingen, infopagina. |
-| `usermod_domlamp/domlamp_core.*` | De beslissingen: plan lezen, scène kiezen, kaars, terugval. Gewoon C++, zonder Arduino. |
+| `usermod_domlamp/domlamp_core.*` | De beslissingen: plan lezen, scène kiezen, overgangen, terugval. Gewoon C++, zonder Arduino. |
 | `usermod_domlamp/domlamp_fetch.*` | Ophalen over HTTPS, in een eigen taak. |
 | `usermod_domlamp/domlamp_link.*` | Koppelen via de server: de open verbinding naar de doorgeefdienst, in een eigen taak. |
 | `usermod_domlamp/domlamp_net.h` | De TLS-bibliotheek en haar instellingen, gedeeld door ophalen en koppelen. |
@@ -21,6 +21,8 @@ De firmware draait op twee ESP32-C3-borden (sinds 25 november 2026). Wat wel en 
 | `usermod_domlamp/library.json` | Maakt van de map een WLED-usermod (zo wil WLED 16 het). |
 | `platformio_override.ini` | De bouwomgevingen `domlamp_esp32` en `domlamp_esp32c3`. |
 | `build.sh` | Haalt WLED op (buiten deze repo) en bouwt. |
+| `release.sh` | Maakt de bestanden van een uitgave. |
+| `calibrate/` | Het licht van de lamp meten met de camera van een telefoon. Staat in het werkproject, niet in de openbare repo. |
 | `test/` | Test van de kern op de Mac, zonder hardware. |
 
 ## Bouwen
@@ -40,8 +42,8 @@ De firmware komt in `build/<omgeving>.bin`. Die map staat in `.gitignore`.
 
 ### Zonder zelf te bouwen
 
-Bij elke uitgave van theDomlamp staan twee kant-en-klare bestanden voor de Seeed Studio XIAO ESP32-C3
-(`release.sh` maakt ze):
+Bij elke uitgave van theDomlamp staan twee kant-en-klare bestanden voor de Seeed Studio XIAO ESP32-C3, het
+bordje van de lamp (`release.sh` maakt ze):
 
 - `theDomlamp-<versie>-xiao-esp32c3-factory.bin`: bootloader, indeling en firmware in één bestand, voor de
   eerste keer. Flashen op adres `0x0`:
@@ -52,6 +54,10 @@ Bij elke uitgave van theDomlamp staan twee kant-en-klare bestanden voor de Seeed
   Komt het bordje niet in beeld, houd dan de knop BOOT ingedrukt terwijl je de USB-kabel insteekt.
 - `theDomlamp-<versie>-xiao-esp32c3-update.bin`: alleen de firmware, voor een lamp die al draait. In WLED
   naar *Config → Security & Updates → Manual OTA Update* en het bestand kiezen; de instellingen blijven staan.
+
+Vanaf 0.1.4 staan er ook twee bestanden bij voor een gewone ESP32-devkit (ESP-WROOM-32, data op GPIO 16,
+strip begrensd op 2,5 A): `theDomlamp-<versie>-esp32-factory.bin` en `…-esp32-update.bin`. Ze werken
+hetzelfde, met `--chip esp32` voor esptool; ook dit factory-bestand gaat naar adres `0x0`.
 
 Controleer een gedownload bestand met `shasum -a 256` tegen `SHA256SUMS.txt` uit dezelfde uitgave. De versie
 van de firmware staat op de infopagina van de lamp bij "Dom firmware".
@@ -72,7 +78,7 @@ van de firmware staat op de infopagina van de lamp bij "Dom firmware".
    Datapin: GPIO 16 op de ESP32-bouw (de standaard van WLED), GPIO 10 op de C3-bouw.
    Zet *Auto-calculate W channel from RGB* (en *Auto-calculate white* bij de strip) op **None**. Het plan stuurt het wit zelf.
 3. *Config → Time & Macros*: NTP staat in deze bouw al aan, tijdzone Midden-Europa. Controleer of de klok klopt.
-4. Laat de overgangsstijl van WLED (blending) op *Fade* staan. Met een andere stijl ziet de kaars er anders uit.
+4. Laat de overgangsstijl van WLED (blending) op *Fade* staan. De overgangen van het plan tekent de lamp sinds 0.1.4 zelf; de stijl telt nog voor de koppeling en voor wat je met de hand doet.
 
 ## Segmenten: welke pixel bij welke zone
 
@@ -91,14 +97,17 @@ Daarom krijgt elke zone standaard **twee segmenten**:
 
 - De usermod zet alleen de **eerste kleur** en de **helderheid** (opacity) van die segmenten.
   Welke pixels in een segment zitten bepaal jij in WLED.
-- Heeft WLED nog maar één segment, dan maakt de usermod er bij het opstarten veertien, gelijk verdeeld. Dat is alleen een begin.
+- **Vanaf 0.1.4 is dit niet meer de standaard.** Een lamp begint met zeven segmenten, één per zone met
+  beide kanten erin, het dak als segment 0 (instelling `merge-sides`, zie hieronder). De tabel hierboven
+  geldt als je `merge-sides` uitzet.
+- Heeft WLED nog maar één segment, dan maakt de usermod bij het opstarten zijn segmenten zelf, naar de hoogte van elke kamer.
 - Tel daarna op de echte strip en zet per segment *Start* en *Stop*.
   Een pixel ter hoogte van een tussenschot laat je buiten elk segment. Die blijft uit.
 - **Bewaar de segmenten als preset en kies die preset bij *Apply preset at boot*.**
   WLED onthoudt segmenten alleen in presets. Zonder dat zijn ze na een herstart weg.
 - Bestaat een segment niet, dan slaat de usermod het over. Er gaat niets stuk.
-- Liever zeven segmenten? Zet *two-segments-per-zone* uit. Dan hoort zone 1–7 bij segment 0–6.
-  De twee kanten breng je dan samen met een `ledmap.json` van WLED.
+- Een lamp die van een oudere versie naar 0.1.4 gaat, staat na de herstart op zeven segmenten. Wil je de
+  veertien houden, zet dan `merge-sides` uit en herstart.
 
 De volgorde omhoog/omlaag is een aanname. Loopt jouw strip anders, verwissel dan de bereiken van de segmenten.
 
@@ -114,17 +123,21 @@ De volgorde omhoog/omlaag is een aanname. Loopt jouw strip anders, verwissel dan
 | `verify-certificate` | aan | Het certificaat van de server controleren. |
 | `first-segment` | 0 | Het segment van de voet. |
 | `two-segments-per-zone` | aan | Zie hierboven. |
+| `merge-sides` | aan | Heen- en teruggaande kant samen in één segment per zone: 7 segmenten in plaats van 14. De firmware maakt zelf een pixelkaart (`ledmap.json`) die de twee pixels van elke hoogte naast elkaar legt, en groepeert ze per twee; een effect van WLED loopt dan over de 22 hoogtes. De segmenten tellen dan van het dak af (segment 0 is het dak), zodat de lijst in WLED staat zoals de toren. Gaat voor op `two-segments-per-zone`. Werkt na een herstart. Sinds 0.1.4. De segmenten en de kaart worden ook gemaakt als volgen uit staat. |
 | `create-segments` | aan | Segmenten maken als WLED er maar één heeft. |
 | `fallback-on` / `fallback-off` | 17:00 / 23:00 | Warm wit zonder plan, lokale tijd. Mag over middernacht. Gelijke tijden = altijd aan. |
 | `fallback-level` | 255 | Helderheid van dat warme wit. |
 | `store-plan-hours` | 6 | Hoe vaak het plan hoogstens naar flash gaat. 0 = nooit. |
-| `dark-zones` | `3` | Zones die donker blijven, wat de toren ook doet: nummers vanaf de voet (1) tot het dak (7), bijvoorbeeld `3` of `3,5`. Leeg = geen. Sinds 0.1.3. |
+| `dark-zones` | leeg | Zones die donker blijven, wat de toren ook doet: nummers vanaf de voet (1) tot het dak (7), bijvoorbeeld `3` of `3,5`. Leeg = geen. Sinds 0.1.3; daar stond het standaard op `3`. |
 
-In mk2 is zone 3, de holte bij omloop 1, dicht: de twee pixels daar (8 en 37) lichten niets aan. Een donkere
-zone houdt zijn segmenten, zodat de nummering van de andere niet verschuift; de usermod zet ze op zwart. Dat
-geldt ook voor het warme wit zonder plan en voor licht dat via de koppelcode komt. De presets Warm wit en
-Oranje in `ui/presets.json` laten die twee segmenten ook donker. Een lamp die wordt bijgewerkt vanaf een
-oudere versie krijgt de standaard `3`; maak het veld leeg voor een lamp waar omloop 1 wel licht geeft.
+Een donkere zone houdt zijn segmenten, zodat de nummering van de andere niet verschuift; de usermod zet ze op
+zwart. Dat geldt ook voor het warme wit zonder plan en voor licht dat via de koppelcode komt.
+
+**Uitgave 0.1.3 zet `dark-zones` standaard op `3`, en dat was fout.** Die standaard ging ervan uit dat de
+kamer bij omloop 1 in mk2 dicht is. Dat is hij niet: het tweede vierkant heeft daar lichtpoorten, en gemeten
+aan de eerste lamp komt het licht van de pixels 8 en 37 gewoon naar buiten (`calibrate/`). Vanaf 0.1.4 is
+de standaard leeg. Een lamp die met 0.1.3 heeft gedraaid houdt `3` in zijn instellingen, ook na bijwerken:
+maak het veld leeg.
 
 ## Zelf aan de lamp zitten
 
@@ -159,9 +172,24 @@ Een lamp die al instellingen had van voor 0.1.2 houdt wat daar stond, ook als da
 
 ## Overgangen
 
-- `vervagen`: alle zones tegelijk, in `duur_s` seconden.
-- `kaars_aan`: zone na zone, van het dak naar de voet. Elke zone krijgt een zevende van de tijd.
-- `kaars_uit`: zone na zone, van de voet naar het dak.
+- `vervagen`: alles tegelijk, in `duur_s` seconden.
+- `kaars_aan`: hoogte voor hoogte, van het dak naar de voet.
+- `kaars_uit`: hoogte voor hoogte, van de voet naar het dak.
+- Sinds 0.1.4 tekent de lamp een overgang zelf, per pixel. De pixels van alle zones samen vormen een rij
+  hoogtes (op de mk2: 22); elke hoogte doet 30% van de tijd over zijn eigen overgang en de buren lopen mee,
+  zodat het licht als één front beweegt. De segmenten staan vanaf het begin op de nieuwe scène; een
+  wijziging met de hand tijdens de overgang is meteen te zien.
+- Waarom: zone na zone (tot en met 0.1.3) stond het licht op een lamp telkens seconden stil, omdat vier
+  van de zeven zones maar één pixel per kant hebben. Gefilmd en gemeten in `calibrate/` (hoofdstuk 7 en 8).
+- De overgang is gelijkmatig voor het oog. Bij een lage helderheid van de lamp blijven er weinig stappen
+  over (bij helderheid 13 van 255 nog dertien); dan zie je het licht in treden gaan.
+- Met `merge-sides` aan gaat het net zo: de twee pixels van een hoogte bewegen samen.
+- Een preset van WLED die losse pixels van een segment zet (`i`) bevriest dat segment. Zodra de lamp de
+  toren weer volgt, laat hij het los.
+- Proberen, op elk moment van de dag: `{"Domlamp":{"try":"kaars_aan"}}` (of `kaars_uit`, `vervagen`) naar
+  `/json/state`. Drie seconden na afloop toont de lamp weer de scène van het moment.
+- Kan de lamp de pixels niet tekenen (segmenten ontbreken, of meer dan 160 pixels), dan gaat het zoals
+  voorheen: zone na zone met de overgang van WLED.
 - De overgang uit het plan geldt alleen als de lamp de wissel binnen 90 seconden meemaakt.
   Start de lamp later op, dan vervaagt hij in 2 seconden naar de juiste scène.
 
@@ -260,6 +288,19 @@ De usermod met TLS kost dus ongeveer 110 kB flash en 4 kB vast RAM.
 - `update.bin` van 0.1.3 over wifi: terug met instellingen en koppelcode, `dark-zones` kwam op `3`, en de
   segmenten 2 en 11 (omloop 1) stonden op zwart terwijl de andere het plan volgden. Afgelezen uit de
   toestand van WLED, niet aan de strip gezien. De `factory.bin` van 0.1.3 is niet geflasht.
+- 0.1.4 over wifi op de lamp (30 november 2026): terug met instellingen en koppelcode en volgt het plan.
+  `try` met `kaars_uit`: de stroom die WLED uit de pixels zelf berekent daalde in 28 s gelijkmatig van 233
+  naar 164 mA, zonder herstart, 49 beelden per seconde. De overgang zelf is op de lamp nog niet gefilmd.
+- De `update.bin` van uitgave 0.1.4 zelf over wifi op de lamp (1 december 2026): terug met instellingen en
+  koppelcode, 7 segmenten en de pixelkaart als ervoor, versie 0.1.4, en hij volgde het bewaarde plan.
+- `merge-sides` op de lamp (30 november 2026): na de herstart 7 segmenten (dak eerst, per twee
+  gegroepeerd) en de pixelkaart 0, 43, 1, 42, …; de lamp volgt het plan, en `try` met `kaars_uit` liet de
+  stroom in 28 s gelijkmatig dalen van 577 naar 164 mA. Omschakelen: `calibrate/layout.py <ip> merged` of
+  `split`. Of de pixels op de lamp goed liggen is niet met het oog of de camera nagegaan.
+- De ESP32-build van 0.1.4 (`domlamp_esp32`) werkt op een gewone ESP32-devkit met ESP-WROOM-32 (gemeld
+  op 1 december 2026, op een andere plek; wat er precies is aangesloten en ingesteld is niet vastgelegd).
+- Tijdens het ophalen van het plan (3,2 s) hapert het licht niet: gefilmd op 30 beelden per seconde, geen
+  stilstand langer dan één beeld (`calibrate/`, hoofdstuk 7).
 - Het plan over https in 3 tot 4 seconden; de koppelverbinding meldt "online" (er is geen beeld gestuurd).
 - Op een netwerk dat verkeer naar buiten tegenhoudt meldt de lamp "cannot connect to the server" en volgt
   hij de noodregeling.
@@ -269,14 +310,16 @@ De usermod met TLS kost dus ongeveer 110 kB flash en 4 kB vast RAM.
 - de standaard datapin op een schone lamp: het bordje van 29 november stond na het instellen op GPIO 2;
   niet vastgesteld of dat met de hand is gezet;
 
-- of het licht hapert tijdens het ophalen, vooral op de C3 met één kern (alleen cijfers gelezen, niet naar
-  de lamp gekeken);
-- de kaars op echte pixels;
-- de kleuren zelf (de RGBW-waarden uit het plan zijn op de server ook nog een aanname);
+- de overgang van 0.1.4 gefilmd op de lamp (wel: dezelfde beweging vanuit het proefscherm, en de stroom
+  tijdens `try`);
+- een overgang die door de volgende wordt afgebroken, en een lamp met één segment per zone;
 - de aan/uit-knop in de webpagina van de lamp;
 - het plan bewaren en teruglezen op het bestandssysteem, na een stroomonderbreking;
 - de samenloop met een opstartpreset;
-- een gewone ESP32 (niet de C3): alleen gebouwd, nooit geflasht;
+- een gewone ESP32 (niet de C3): alleen de melding hierboven; er is niets aan gemeten, en welk van de twee
+  bestanden erop is gezet is niet vastgelegd;
+- de `factory.bin`-bestanden van 0.1.4, en de standaard van zeven segmenten op een leeg bordje (de eerste
+  lamp kreeg `merge-sides` via de instellingen);
 - koppelen via de server: uren achter elkaar, een wegvallende verbinding, meer lampen tegelijk. Eén herstart
   gezien, direct na het opslaan van een instelling via `/json/cfg` terwijl het geheugen op 58 kB stond;
   oorzaak niet vastgesteld.

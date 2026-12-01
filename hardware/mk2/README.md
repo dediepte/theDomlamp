@@ -37,11 +37,11 @@ gaps are closed.
 
 ## Firmware
 
-[Release 0.1.3](https://github.com/hbibi-digital/theDomlamp/releases/tag/v0.1.3) belongs to these files: it
-is set up for 44 pixels and divides them over the seven rooms of this tower. **Empty the field `dark-zones`
-after flashing** (*Config → Usermods → Domlamp*): 0.1.3 keeps the room at gallery 1 dark by default, and
-that is wrong for this tower. The next release drops that default. Source and manual:
-[`../../firmware/`](../../firmware/).
+[Release 0.1.4](https://github.com/hbibi-digital/theDomlamp/releases/tag/v0.1.4) belongs to these files: it
+is set up for 44 pixels and divides them over the seven rooms of this tower, one segment per room with both
+sides of the strip in it. A lamp that still runs 0.1.3 keeps the room at gallery 1 dark by default, which is
+wrong for this tower: update it, or empty the field `dark-zones` (*Config → Usermods → Domlamp*). Source
+and manual: [`../../firmware/`](../../firmware/).
 
 ## The parts
 

@@ -1,4 +1,5 @@
 // Domlamp core, see domlamp_core.h. No Arduino, no WLED, no heap.
+#include <cmath>
 #include "domlamp_core.h"
 
 #include <string.h>
@@ -438,6 +439,32 @@ float progress(const ZoneStep &step, uint32_t t_ms) {
   return (float)into / (float)step.duration_ms;
 }
 
+// ---- transitions over the heights -----------------------------------------------------------------------
+
+float heightProgress(Transition transition, uint32_t duration_ms, int h, int heights, uint32_t t_ms) {
+  if (t_ms >= duration_ms) return 1.0f;
+  if (transition == Transition::Fade || heights < 2) return (float)t_ms / (float)duration_ms;
+  const float T = (float)duration_ms;
+  float own = HEIGHT_OVERLAP * T;                          // the fade of one height
+  if (own < T / (float)heights) own = T / (float)heights;
+  const int place = transition == Transition::CandleOn ? heights - 1 - h : h;      // in the row: who starts first
+  const float delay = (float)place / (float)(heights - 1) * (T - own);
+  const float x = ((float)t_ms - delay) / own;
+  return x < 0.0f ? 0.0f : (x > 1.0f ? 1.0f : x);
+}
+
+uint8_t shownValue(uint8_t colour, uint8_t level, float gamma) {
+  if (level == 0 || colour == 0) return 0;
+  if (level == 255 || gamma <= 0.0f) return colour;
+  return (uint8_t)((float)colour * powf((float)level / 255.0f, 1.0f / gamma) + 0.5f);
+}
+
+uint8_t blendShown(uint8_t from, uint8_t to, float x) {
+  if (x <= 0.0f) return from;
+  if (x >= 1.0f) return to;
+  return (uint8_t)((float)from + ((float)to - (float)from) * x + 0.5f);
+}
+
 // ---- polling -------------------------------------------------------------------------------------------
 
 uint32_t pollDelay(uint32_t base_s, uint8_t failures) {
@@ -783,6 +810,11 @@ void defaultSegment(unsigned total, bool two_sided, unsigned j, unsigned &start,
   }
   start = total * before / sum;
   stop = total * (before + own) / sum;
+}
+
+unsigned mergedPixel(unsigned logical, unsigned total) {
+  const unsigned h = logical / 2;
+  return logical % 2 == 0 ? h : total - 1 - h;
 }
 
 uint8_t parseZoneList(const char *text) {

@@ -19,6 +19,10 @@ schuift. Licentie: CC BY-NC-SA 4.0 (zie [`../../LICENSE.nl.md`](../../LICENSE.nl
   hier een versie zonder; het weghalen was een vergissing en is teruggedraaid. Heb je het bestand in die
   twee dagen opgehaald, haal het dan opnieuw: beide passen, maar alleen deze licht omloop 1 aan. Gemeten
   aan de lamp geven de pixels 8 en 37 evenveel licht als elke andere.
+- **Sinds 3 december 2026 heeft `tweede_vierkant.stl` ribjes** van 0,8 mm in de poorten en de goot van
+  omloop 1 (15 per gevel), zodat de omloopvloer zonder support print; zo is hij één keer geprint en dat ging
+  goed. Het bestand van 30 november past ook, maar gaf draadjes in de goot. Het licht van de pixels 8 en 37
+  is gemeten aan de print zonder ribjes; hoeveel licht de ribjes kosten is niet gemeten.
 - **Nagekeken in de bestanden:** elk bestand is een gesloten vorm en zijn buitenmaat klopt met de tabel.
 - **De sokkel voor de controller** (`sokkel_xiao.stl`) volgt de omtrek van het bordje uit de tekeningen van
   Seeed zelf; er heeft nog geen bordje in gezeten. Meet het jouwe eerst na.

@@ -19,6 +19,10 @@ it. Licence: CC BY-NC-SA 4.0 (see [`../../LICENSE.md`](../../LICENSE.md)).
   version without them stood here; taking them out was a mistake and is undone. If you downloaded the
   file in those two days, take it again: both fit, but only this one lights gallery 1. Measured on the lamp,
   pixels 8 and 37 give as much light as any other.
+- **Since 3 December 2026 `tweede_vierkant.stl` has ribs** of 0.8 mm in the ports and the gutter of gallery 1
+  (15 per face), so the gallery floor prints without support; it has been printed that way once, and that
+  went well. The file of 30 November fits too, but left strings in the gutter. The light of pixels 8 and 37
+  was measured on the print without ribs; what the ribs cost in light has not been measured.
 - **Checked in the files:** every mesh is closed and its outer size matches the table below.
 - **The base for the controller** (`sokkel_xiao.stl`) follows the board outline in Seeed's own drawings; no
   board has been fitted in it. Measure yours first.

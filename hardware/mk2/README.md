@@ -41,11 +41,10 @@ gaps are closed.
 
 ## Firmware
 
-[Release 0.1.4](https://github.com/hbibi-digital/theDomlamp/releases/tag/v0.1.4) belongs to these files: it
-is set up for 44 pixels and divides them over the seven rooms of this tower, one segment per room with both
-sides of the strip in it. A lamp that still runs 0.1.3 keeps the room at gallery 1 dark by default, which is
-wrong for this tower: update it, or empty the field `dark-zones` (*Config → Usermods → Domlamp*). Source
-and manual: [`../../firmware/`](../../firmware/).
+There is no release of the firmware at the moment: 0.1.4, which belonged to these files, no longer works
+with utrechtdom.city and has been withdrawn. A new version is to follow. The lamp asks for 44 pixels, divided
+over the seven rooms of this tower, one segment per room with both sides of the strip in it. Source and
+manual: [`../../firmware/`](../../firmware/).
 
 ## The parts
 

@@ -19,8 +19,9 @@ All documentation is in English, with a Dutch version beside it (`*.nl.md`).
 
 ## Build it yourself
 
-The firmware is ready to use: see [`firmware/README.md`](firmware/README.md) for building, flashing
-and the settings. You need an ESP32 or ESP32-C3 and an RGBW LED strip (SK6812). The print files of mk1 are
+The firmware is being renewed: version 0.1.4, which is here, no longer works with utrechtdom.city and its
+releases have been withdrawn. A new version is to follow; [`firmware/README.md`](firmware/README.md) describes
+building, flashing and the settings of 0.1.4. You need an ESP32 or ESP32-C3 and an RGBW LED strip (SK6812). The print files of mk1 are
 in [`hardware/mk1/`](hardware/mk1/), without a build guide; those of mk2 are in [`hardware/mk2/`](hardware/mk2/) as a draft, with a build plan in Dutch. One mk2 lamp has been printed and built; the build plan does not hold what that taught yet.
 
 ## Licences, in short

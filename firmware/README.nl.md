@@ -2,6 +2,10 @@
 
 *Nederlands · [English](README.md)*
 
+> **Let op (9 december 2026):** de firmware in deze repository is versie 0.1.4. Die werkt niet meer met
+> utrechtdom.city: de adressen en het lichtplan zijn veranderd. De uitgaven 0.1.0 tot 0.1.4 zijn daarom
+> ingetrokken. Een nieuwe versie volgt.
+
 De lamp draait gewone WLED 16.0.1 met één eigen usermod: `domlamp`.
 De usermod haalt elke minuut het lichtplan op (`https://utrechtdom.city/api/licht`) en zet de zeven zones van de lamp.
 Al het andere is WLED zelf: wifi instellen, de webpagina, updates, de stroomgrens.
@@ -41,6 +45,9 @@ De firmware komt in `build/<omgeving>.bin`. Die map staat in `.gitignore`.
 ## Flashen
 
 ### Zonder zelf te bouwen
+
+Er staat op dit moment geen uitgave klaar: 0.1.0 tot 0.1.4 zijn ingetrokken (zie bovenaan). Wat volgt
+beschrijft de bestanden van een uitgave, voor als er weer een is.
 
 Bij elke uitgave van theDomlamp staan twee kant-en-klare bestanden voor de Seeed Studio XIAO ESP32-C3, het
 bordje van de lamp (`release.sh` maakt ze):

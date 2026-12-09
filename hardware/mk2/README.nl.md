@@ -40,12 +40,10 @@ alleen een echte bouw kan uitwijzen staat in een vak "Nog open". Een Engelse ver
 
 ## Firmware
 
-[Uitgave 0.1.4](https://github.com/hbibi-digital/theDomlamp/releases/tag/v0.1.4) hoort bij deze bestanden:
-ze staat op 44 pixels en verdeelt die over de zeven kamers van deze toren, per kamer één segment met beide
-kanten van de strip erin. Een lamp waar nog 0.1.3 op staat houdt de kamer bij omloop 1 standaard donker, en
-dat klopt niet voor deze toren: werk hem bij, of maak het veld `dark-zones` leeg (*Config → Usermods →
-Domlamp*). Bron en handleiding:
-[`../../firmware/`](../../firmware/README.nl.md).
+Er staat op dit moment geen uitgave van de firmware klaar: 0.1.4, die bij deze bestanden hoorde, werkt niet
+meer met utrechtdom.city en is ingetrokken. Een nieuwe versie volgt. De lamp vraagt 44 pixels, verdeeld over
+de zeven kamers van deze toren, per kamer één segment met beide kanten van de strip erin. Bron en
+handleiding: [`../../firmware/`](../../firmware/README.nl.md).
 
 ## De delen
 

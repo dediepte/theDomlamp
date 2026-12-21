@@ -13,7 +13,7 @@ The tower itself, live and in 3D, is at [utrechtdom.city](https://utrechtdom.cit
 | Folder | What | State | Licence |
 | --- | --- | --- | --- |
 | [`firmware/`](firmware/) | WLED 16 with the `domlamp` usermod: fetches the lighting plan, sets the lamp's seven zones and keeps a link to the site open. | Version 0.2.1, on the lamp's board (Seeed Studio XIAO ESP32-C3). | EUPL 1.2 |
-| [`hardware/`](hardware/) | The lamp's design, [mk2](hardware/mk2/): print files (STL), the build steps and a start card (both Dutch). | A draft of mk2. | CC BY-NC-SA 4.0 |
+| [`hardware/`](hardware/) | The lamp's design, [mk2](hardware/mk2/): print files (STL), the build steps and a start card (the card in Dutch). | A draft of mk2. | CC BY-NC-SA 4.0 |
 
 All documentation is in English, with a Dutch version beside it (`*.nl.md`).
 

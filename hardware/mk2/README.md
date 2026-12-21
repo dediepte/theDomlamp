@@ -35,7 +35,7 @@ it. Licence: CC BY-NC-SA 4.0 (see [`../../LICENSE.md`](../../LICENSE.md)).
 
 ## Build steps and start card
 
-- [`bouwstappen-mk2.nl.pdf`](bouwstappen-mk2.nl.pdf) (6 pages, Dutch): the parts, the four print plates and the assembly in fourteen steps, from
+- [`bouwstappen-mk2.en.pdf`](bouwstappen-mk2.en.pdf) (6 pages; in Dutch: [`bouwstappen-mk2.nl.pdf`](bouwstappen-mk2.nl.pdf)): the parts, the four print plates and the assembly in fourteen steps, from
   gluing the mast to the roof, with the wiring of the board.
 - [`startkaart.nl.pdf`](startkaart.nl.pdf) (1 page, Dutch): the card that goes with a finished lamp. Plug it
   in, join the lamp's own wifi, choose yours.

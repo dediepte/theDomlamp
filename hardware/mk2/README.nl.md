@@ -35,7 +35,7 @@ schuift. Licentie: CC BY-NC-SA 4.0 (zie [`../../LICENSE.nl.md`](../../LICENSE.nl
 
 ## Bouwstappen en startkaart
 
-- [`bouwstappen-mk2.nl.pdf`](bouwstappen-mk2.nl.pdf) (6 pagina's): de delen, de vier printborden en de opbouw in
+- [`bouwstappen-mk2.nl.pdf`](bouwstappen-mk2.nl.pdf) (6 pagina's; in het Engels: [`bouwstappen-mk2.en.pdf`](bouwstappen-mk2.en.pdf)): de delen, de vier printborden en de opbouw in
   veertien stappen, van het lijmen van de mast tot het dak, met de bedrading van het bordje.
 - [`startkaart.nl.pdf`](startkaart.nl.pdf) (1 pagina): het kaartje dat bij een gebouwde lamp hoort. Stekker
   erin, verbinden met het wifi van de lamp, je eigen wifi kiezen.

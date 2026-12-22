@@ -8,31 +8,6 @@ schuift. Licentie: CC BY-NC-SA 4.0 (zie [`../../LICENSE.nl.md`](../../LICENSE.nl
 
 ![Het ontwerp van mk2](beelden/mk2_toren.png)
 
-**Dit is een concept.** Lees eerst "Staat".
-
-## Staat
-
-- **Geprint en gebouwd**, meer dan eens; van de eerste lamp is het licht gemeten. De lantaarn (met de
-  zeshoekige traptoren), het bovenste mastdeel (met een groef die het midden van de strip aanwijst) en het
-  dubbelwandige dak zijn nieuwer dan die lampen en op 21 december 2026 voor het eerst geprint. Waarmee en hoe er is geprint
-  staat onder "Printen". Begin met één sectie voor je de hele toren print.
-- **`tweede_vierkant.stl` heeft de lichtpoorten en goten van omloop 1, met ribjes** van 0,8 mm erin (15 per
-  gevel), zodat de omloopvloer zonder support print. Het licht van de pixels 8 en 37, die daar schijnen, is
-  gemeten aan een print zonder ribjes en was even sterk als elke andere; hoeveel licht de ribjes kosten is
-  niet gemeten.
-- **Nagekeken in de bestanden:** elk bestand is een gesloten vorm en zijn buitenmaat klopt met de tabel.
-- **De controller** (een Seeed Studio XIAO ESP32-C3) zit in een losse inleg in de sokkel (`xiao_inleg.stl`),
-  vastgehouden door een klem (`xiao_klem.stl`). Zo zijn de gebouwde lampen gemaakt.
-- **Het dak** (`dak.stl`) is dubbelwandig, om de twee bovenste leds minder als vlekken te tonen. Op de
-  eerder gebouwde lampen zit een enkelwandig dak.
-- **De ledstrip:** waar elk van de 44 pixels uitkomt volgt uit het model en uit aannames over de strip
-  (steek 16,67 mm). Op de gebouwde lamp werken alle 44 pixels.
-- **Bekende zwakke plekken:** in de zuidgevel van het eerste vierkant staat een rib van 0,66 mm tussen twee
-  nissen. Op het enkelwandige dak waren de twee bovenste leds (22 en 23) als twee lichtvlekken te zien; of het
-  dubbelwandige dak dat verhelpt is niet gemeten.
-- **Nog open:** hoeveel licht er door de naden lekt, wat de lamp werkelijk verbruikt, en het ijken
-  van het licht.
-
 ## Bouwstappen en startkaart
 
 - [`bouwstappen-mk2.nl.pdf`](bouwstappen-mk2.nl.pdf) (6 pagina's; in het Engels: [`bouwstappen-mk2.en.pdf`](bouwstappen-mk2.en.pdf)): de delen, de vier printborden en de opbouw in
@@ -71,6 +46,8 @@ Zo zijn de gebouwde lampen geprint:
   straatplaat in de sokkel: zo kun je later nog bij de strip en het bordje.
 - **Het dak** vraagt de wandgenerator Arachne (de binnenhuid is één lijn van 0,4 mm en valt anders weg) en
   een brim van 5 mm.
+- **Begin met één sectie** voor je de hele toren print.
+- **Voorzichtig met het eerste vierkant:** in de zuidgevel staat een dunne rib van 0,66 mm tussen twee nissen.
 - **Tijd en gewicht**, volgens de slicer (OrcaSlicer): ongeveer 20 uur en 434 g voor één lamp, in vier borden.
 
 | Bord | Delen | Tijd | Gewicht |

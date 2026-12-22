@@ -8,31 +8,6 @@ it. Licence: CC BY-NC-SA 4.0 (see [`../../LICENSE.md`](../../LICENSE.md)).
 
 ![The design of mk2](beelden/mk2_toren.png)
 
-**This is a draft.** Read "State" first.
-
-## State
-
-- **Printed and built**, more than once; the light of the first lamp has been measured. The lantern (with the
-  hexagonal stair turret), the top mast piece (with a groove that marks the middle of the strip) and the
-  double-skinned roof are newer than those lamps and were first printed on 21 December 2026. What it was printed
-  with, and how, is under "Printing". Start with one section before you print the whole tower.
-- **`tweede_vierkant.stl` has the light ports and gutters of gallery 1, with ribs** of 0.8 mm in them (15 per
-  face), so the gallery floor prints without support. The light of pixels 8 and 37, which shine there, was
-  measured on a print without ribs and was as strong as any other; what the ribs cost in light has not been
-  measured.
-- **Checked in the files:** every mesh is closed and its outer size matches the table below.
-- **The controller** (a Seeed Studio XIAO ESP32-C3) sits in a loose inlay in the base (`xiao_inleg.stl`),
-  held by a clamp (`xiao_klem.stl`). This is how the built lamps are made.
-- **The roof** (`dak.stl`) is double-skinned, to make the two topmost LEDs show less as spots. The
-  lamps built earlier carry a single-skin roof.
-- **The LED strip:** where each of the 44 pixels ends up comes from the model and from assumptions about
-  the strip (pitch 16.67 mm). On the built lamp all 44 pixels work.
-- **Known weak spots:** in the south face of the first square there is a rib of 0.66 mm between two niches.
-  On the single-skin roof the two topmost LEDs (22 and 23) showed as two spots of light; whether the
-  double-skinned roof cures that has not been measured.
-- **Still open:** how much light leaks through the seams, the power the lamp really draws, and the
-  calibration of the light.
-
 ## Build steps and start card
 
 - [`bouwstappen-mk2.en.pdf`](bouwstappen-mk2.en.pdf) (6 pages; in Dutch: [`bouwstappen-mk2.nl.pdf`](bouwstappen-mk2.nl.pdf)): the parts, the four print plates and the assembly in fourteen steps, from
@@ -71,6 +46,8 @@ This is how the lamps that were built have been printed:
   street plate in the base: that way you can still reach the strip and the board later.
 - **The roof** needs the Arachne wall generator (the inner skin is a single 0.4 mm line and is dropped
   otherwise) and a 5 mm brim.
+- **Start with one section** before you print the whole tower.
+- **Careful with the first square:** in its south face stands a thin rib of 0.66 mm between two niches.
 - **Time and weight**, according to the slicer (OrcaSlicer): about 20 hours and 434 g for one lamp, on four plates.
 
 | Plate | Parts | Time | Weight |

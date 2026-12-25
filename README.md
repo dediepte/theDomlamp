@@ -10,16 +10,16 @@ The tower itself, live and in 3D, is at [utrechtdom.city](https://utrechtdom.cit
 
 ## What is here
 
-| Folder | What | State | Licence |
-| --- | --- | --- | --- |
-| [`firmware/`](firmware/) | WLED 16 with the `domlamp` usermod: fetches the lighting plan, sets the lamp's seven zones and keeps a link to the site open. | Version 0.2.1, on the lamp's board (Seeed Studio XIAO ESP32-C3). | EUPL 1.2 |
-| [`hardware/`](hardware/) | The lamp's design, [mk2](hardware/mk2/): print files (STL), the build steps and a start card (the card in Dutch). | mk2. | CC BY-NC-SA 4.0 |
+| Folder | What | Licence |
+| --- | --- | --- |
+| [`firmware/`](firmware/) | WLED 16 with the `domlamp` usermod: fetches the lighting plan, sets the lamp's seven zones and keeps a link to the site open. | EUPL 1.2 |
+| [`hardware/`](hardware/) | The lamp's design, [mk2](hardware/mk2/): print files (STL), the build steps and a start card (the card in Dutch). | CC BY-NC-SA 4.0 |
 
 All documentation is in English, with a Dutch version beside it (`*.nl.md`).
 
 ## Build it yourself
 
-The firmware is version 0.2.1; its ready-made files come with the release, and
+The firmware is version 0.2.1; its ready-made files come with the [release](https://github.com/dediepte/theDomlamp/releases/latest), and
 [`firmware/README.md`](firmware/README.md) describes building, flashing and the settings. You need a Seeed Studio
 XIAO ESP32-C3 (or another ESP32) and an RGBW LED strip (SK6812). The print files of the lamp are in
 [`hardware/mk2/`](hardware/mk2/), with the build steps in pictures.

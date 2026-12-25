@@ -10,6 +10,9 @@ schuift. Licentie: CC BY-NC-SA 4.0 (zie [`../../LICENSE.nl.md`](../../LICENSE.nl
 
 ## Bouwstappen en startkaart
 
+[![De bouwstappen in 3D](beelden/bouwstappen_3d.png)](https://utrechtdom.city/lamp/bouwen/)
+
+- [De bouwstappen in 3D](https://utrechtdom.city/lamp/bouwen/): dezelfde veertien stappen, bewegend, in de browser.
 - [`bouwstappen-mk2.nl.pdf`](bouwstappen-mk2.nl.pdf) (6 pagina's; in het Engels: [`bouwstappen-mk2.en.pdf`](bouwstappen-mk2.en.pdf)): de delen, de vier printborden en de opbouw in
   veertien stappen, van het lijmen van de mast tot het dak, met de bedrading van het bordje.
 - [`startkaart.nl.pdf`](startkaart.nl.pdf) (1 pagina): het kaartje dat bij een gebouwde lamp hoort. Stekker

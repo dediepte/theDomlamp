@@ -10,6 +10,9 @@ it. Licence: CC BY-NC-SA 4.0 (see [`../../LICENSE.md`](../../LICENSE.md)).
 
 ## Build steps and start card
 
+[![The build steps in 3D](beelden/bouwstappen_3d.png)](https://utrechtdom.city/en/lamp/build/)
+
+- [The build steps in 3D](https://utrechtdom.city/en/lamp/build/): the same fourteen steps, moving, in the browser.
 - [`bouwstappen-mk2.en.pdf`](bouwstappen-mk2.en.pdf) (6 pages; in Dutch: [`bouwstappen-mk2.nl.pdf`](bouwstappen-mk2.nl.pdf)): the parts, the four print plates and the assembly in fourteen steps, from
   gluing the mast to the roof, with the wiring of the board.
 - [`startkaart.nl.pdf`](startkaart.nl.pdf) (1 page, Dutch): the card that goes with a finished lamp. Plug it
